@@ -1,5 +1,5 @@
 // 婚姻与族谱规则：node test/family.js。去世、和离的配偶不留在族谱上，剩下的人可以再婚
-for (const f of ['art', 'data', 'story', 'family', 'life', 'events', 'court', 'exam', 'trades', 'clan', 'stages', 'auto', 'funny', 'career', 'clanlife', 'goals', 'miles']) require('../js/' + f + '.js');
+for (const f of ['art', 'data', 'story', 'family', 'life', 'events', 'court', 'exam', 'trades', 'clan', 'stages', 'auto', 'funny', 'career', 'clanlife', 'mulan', 'gongdou', 'gonggong', 'goals', 'miles']) require('../js/' + f + '.js');
 const L = globalThis.Life, bad = []; let again = 0, left = 0, stay = 0; const ok = (c, t) => { if (!c) bad.push(t); };
 const shown = S => L.living(S).filter(p => !L.gone(p)).map(p => p.id);
 { const S = L.create({ sur: '苏', name: '禾', g: 'm', o: 'farm', seed: 3 }), p = L.me(S), q = L.marry(S, p, L.mates(S, p)[0]); L.die(S, q, '病'); ok(!p.sp, '丧偶后仍有配偶'); ok(!shown(S).includes(q.id), '亡妻仍在族谱'); ok(L.view(S).f.married !== 1, '丧偶后仍算已婚'); const r = L.marry(S, p, L.mates(S, p)[0]); ok(L.spouse(S, p) === r && shown(S).includes(r.id), '不能续弦'); }

@@ -33,7 +33,7 @@
   Object.assign(ar[4].need, { fame: 62 });
 
   /* ═══ 资格与考期 ═══ */
-  const official = p => p.job === 'exam' && p.rank >= 4, stuck = p => ['palace', 'harem', 'king'].includes(p.job) || official(p);
+  const official = p => p.job === 'exam' && p.rank >= 4, stuck = p => ['palace', 'harem', 'king', 'eunuch'].includes(p.job) || official(p);
   const schooled = (S, p) => (p.f.xue || 0) >= 12 || gong(p) > 0 || (p.job === 'exam') || ((p.f.fromheir || S.gen > 1) && p.learn >= 24);
   const banned = (S, p) => S.f.bonded ? '家奴之籍，不得应试' : p.g === 'f' && !p.f.guise ? '女子不得应试' : p.f.banexam ? '已被革去功名，永不许考' : [p.fa, p.mo].some(i => i && S.ppl[i] && S.ppl[i].job === 'opera') || p.job === 'opera' ? '优伶之家，不得应试' : '';
   const yr = m => Math.floor(m / 12), mo = m => m % 12 + 1, xiangY = (S, y) => y % 3 === 0 || S.w.enke === y;
@@ -101,7 +101,7 @@
   } });
 
   L.hooks.action.push({ group: '仕途', list(S) {
-    const p = L.me(S), a = age(S, p), l = [], off = official(p), g = gong(p); if (p.job === 'king' || ['palace', 'harem'].includes(p.job) || S.f.bonded) return l; const male = p.g === 'm' || p.f.guise;
+    const p = L.me(S), a = age(S, p), l = [], off = official(p), g = gong(p); if (p.job === 'king' || ['palace', 'harem', 'eunuch'].includes(p.job) || S.f.bonded) return l; const male = p.g === 'm' || p.f.guise;
     if (off) {
       const c = 14 + p.rank * 8;
       l.push(act('g_gift', '孝敬上司', '一年之内升迁更易，手也脏一分', tired(S) || (p.f.patrontill > S.m ? '礼已经送到了' : ''), S => { spend(S); favor(S, p); p.f.tan = (p.f.tan || 0) + 1; return { title: '冰敬炭敬', x: '礼单夹在一部《论语》里送进去。第二天，书还了回来，礼单没有。', d: pay(S, p, c, { social: 3, mood: -3 }), stage: ['palace', 'night', 'lord'] }; }, c));

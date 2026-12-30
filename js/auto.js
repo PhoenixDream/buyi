@@ -165,11 +165,12 @@
     for (const q of kin) if (q.que && q.que.some(e => !e.at || e.at <= S.m)) if (one(q)) return lines; // 早先埋下的后续
     if (L.calm(S)) return lines;
     // 按需要排：该成家的先说亲，再是各行的职业事件，再是一家人的事，再是时机，最后才是闲事
+    const all0 = [L.me(S), ...kin.filter(q => q.id !== S.me)]; if (L.muster && (L.battle(S, all0) || L.muster(S, all0) || L.draft(S, all0) || L.castoff(S, all0))) return lines;
     const me = L.me(S), ask = id => { L.draw(S, e => e.id === id); return !!S.ev; };
     if (!me.sp && L.age(S, me) >= 17 && L.age(S, me) <= 48 && L.rnd(S) < .3 && ask('f_match')) return lines;
     if (kin.some(q => (q.fa === me.id || q.mo === me.id) && !q.sp && !q.f.nowed && L.age(S, q) >= 17) && L.rnd(S) < .07 && ask('k_wed')) return lines;
     if (D.CLANLIFE && S.m - (S.f.famAt ?? -99) > 14 && L.rnd(S) < .16) { S.f.famAt = S.m; L.draw(S, e => D.CLANLIFE.includes(e.id)); if (S.ev) return lines; }
-    const busy = [L.me(S), ...kin].filter(q => q.job && S.m - (q.f.jobAt ?? -99) > (q.id === S.me ? 9 : 30)); if (busy.length && L.rnd(S) < .35) { const q = L.rnd(S) < .6 && busy[0].id === S.me ? busy[0] : L.pick(S, busy); q.f.jobAt = S.m; as(S, q, () => L.draw(S, e => e.job && [].concat(e.job).includes(q.job))); if (S.ev) { if (q.id !== S.me) S.ev.who = q.id; return lines; } }
+    const busy = [L.me(S), ...kin].filter(q => q.job && S.m - (q.f.jobAt ?? -99) > (['harem', 'eunuch'].includes(q.job) ? (q.id === S.me ? 4 : 12) : q.id === S.me ? 9 : 30)); if (busy.length && L.rnd(S) < .35) { const q = L.rnd(S) < .6 && busy[0].id === S.me ? busy[0] : L.pick(S, busy); q.f.jobAt = S.m; as(S, q, () => L.draw(S, e => e.job && [].concat(e.job).includes(q.job))); if (S.ev) { if (q.id !== S.me) S.ev.who = q.id; return lines; } }
     if (L.rnd(S) < .75) { const all = [L.me(S), ...kin.map(q => [L.rnd(S), q]).sort((x, y) => x[0] - y[0]).map(x => x[1])]; for (const q of all) { const big = q.id === S.me; if (as(S, q, () => chance(S, big))) { if (q.id !== S.me) S.ev.who = q.id; return lines; } } }
     const q = kin.length && L.rnd(S) < .85 ? L.pick(S, kin) : L.me(S); one(q); return lines;
   }

@@ -77,7 +77,7 @@
   /* ═══ 家里人 ═══ */
   V('f_match', ['street', 'day', 'elder', 'petal'], '说亲', s => s.f.widow ? '媒婆在门口张望：「日子还长，总得有个伴。」她手里又有几张庚帖。' : `媒婆一进门就笑：「${s.age}岁啦，该成家了。」她掏出三张庚帖，摊在桌上。`,
     (s, c) => [...c.l.map(m => W(O(L.mateText(s.p, m), () => `${m.n}今年${m.age}岁${m.looks > 70 ? '，生得极好' : m.looks < 40 ? '，相貌平平' : ''}。庚帖换过，日子就定了下来。`, { mood: 8 }), (S, p) => { L.marry(S, p, m); S.q.unshift({ id: 'f_wed', c: { id: p.sp } }); })), O('都不要', '媒婆收起庚帖，走时摇了一路的头。', { mood: 2 })],
-    { a: [16, 55], if: s => !s.f.married && !s.f.bonded && !['harem', 'palace'].includes(s.track) && !s.f.chaste, pick: (S, v) => ({ l: L.mates(S, v.p) }), w: 5, cd: 16 });
+    { a: [16, 55], if: s => !s.f.married && !s.f.bonded && !['harem', 'palace', 'eunuch'].includes(s.track) && !s.f.eunuch && !s.f.chaste, pick: (S, v) => ({ l: L.mates(S, v.p) }), w: 5, cd: 16 });
   V('f_wed', ['street', 'dusk', 'bride', 'petal', 'wed'], '拜堂', (s, c) => `红烛高烧。${nm(s, c)}站在你对面，手心全是汗。司仪拖长了声音：「一拜天地——」`, [O('大宴宾客', '流水席摆了三天，连叫花子都分到了喜糕。', { social: 9, fame: 5, bond: 6 }, { cost: s => 10 * k(s) }), O('两桌薄酒，请真正的朋友', '酒很淡，没有一个人提前离席。', { mood: 8, bond: 9 }), O('说一段自己写的誓词', '满堂宾客面面相觑，对面的人却哭了。', { bond: 21, mood: 6 })], { w: 0 });
   V('f_birth', ['home', 'night', 'elder'], '临盆', (s, c) => `${c.mo === s.p.id ? '你' : s.S.ppl[c.mo].n}疼了一天一夜，稳婆的手上还沾着灶灰。生孩子，就是过鬼门关。`, () => {
     const ok = (n = 1) => (S, p, c) => { const mo = S.ppl[c.mo], fa = mo.id === p.id ? S.ppl[p.sp] : p; for (let i = 0; i < n; i++) L.birth(S, mo, fa); };
@@ -155,7 +155,7 @@
     A('fish', '河边钓鱼', '心情，不花钱', ['port', 'dusk', null, 'firefly'], 0, [Y('一下午，一条也没上钩。你觉得好极了。', { mood: 8 }), Y('钓上来一只鞋。你坐着等了等另一只。', { mood: 9 }), Y('一条大的！晚饭有着落了。', { mood: 7, body: 3 })]),
   ];
   /** 做一件活动。返回结果卡片 */
-  L.acts = S => { const p = L.me(S), s = L.view(S), locked = ['harem', 'palace', 'king'].includes(p.job); return D.ACTS.map(a => { const cost = Math.round(typeof a.cost === 'function' ? a.cost(s) : a.cost); return { id: a.id, n: a.n, x: a.x, cost, off: s.age < (a.min || 0) ? `${a.min} 岁以后` : S.f.bonded && ['travel', 'feast'].includes(a.id) ? '家奴不得擅离' : locked && ['gamble', 'hunt', 'travel', 'gym', 'fish'].includes(a.id) && p.job !== 'king' ? '出不了宫' : energy(S) < 1 ? '这个月没有精力了' : cost > S.money ? '银两不够' : '' }; }); };
+  L.acts = S => { const p = L.me(S), s = L.view(S), locked = ['harem', 'palace', 'king', 'eunuch'].includes(p.job); return D.ACTS.map(a => { const cost = Math.round(typeof a.cost === 'function' ? a.cost(s) : a.cost); return { id: a.id, n: a.n, x: a.x, cost, off: s.age < (a.min || 0) ? `${a.min} 岁以后` : S.f.bonded && ['travel', 'feast'].includes(a.id) ? '家奴不得擅离' : locked && ['gamble', 'hunt', 'travel', 'gym', 'fish'].includes(a.id) && p.job !== 'king' ? '出不了宫' : energy(S) < 1 ? '这个月没有精力了' : cost > S.money ? '银两不够' : '' }; }); };
   const energy = L.energy = S => S.en && S.en.m === S.m ? S.en.n : 2, spend = S => { S.en = { m: S.m, n: energy(S) - 1 }; };
   L.doAct = (S, id) => { const i = L.acts(S).find(a => a.id === id), a = D.ACTS.find(x => x.id === id); if (!i || i.off || S.ev || S.phase !== 'play') return null; spend(S); const r = L.pick(S, a.run), win = !r.p || L.rnd(S) < r.p, [x, d] = win ? [r.x, r.d] : r.no; S.money -= i.cost; const o = L.apply(S, L.me(S), d, .8); if (i.cost) o.money = (o.money || 0) - i.cost; return { title: a.n, x, d: o, stage: a.stage }; };
   /* 与家人互动 */

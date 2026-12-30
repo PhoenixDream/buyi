@@ -136,20 +136,21 @@
     const l = lacks(S, p, r), w = wait(S, p), t = 12 - (S.m - p.tried);
     return { r, p: chance(S, p, r), off: p.f.nun ? '出家之人，不问名位' : S.f.mourn > S.m && p.job === 'exam' ? '丁忧守制，不得升迁' : l.length ? lackText(l) : r.gate && r.gate(S, p) ? r.gate(S, p) : w > 0 ? `资历还差 ${w} 个月` : t > 0 ? `${t} 个月后再试` : '' };
   }
-  const STUCK = ['harem', 'king'];
+  const STUCK = ['harem', 'king', 'eunuch'];
+  const L0 = () => root.Life;
   function jobs(S, p = me(S)) {
     const a = age(S, p);
-    return Object.entries(D.TRACKS).filter(([id, t]) => t.who.includes(p.g) && !t.hidden && id !== p.job && !(t.hide && t.hide(S, p))).map(([id, t]) => {
+    return Object.entries(D.TRACKS).filter(([id, t]) => (t.who.includes(p.g) || id === 'army' && L0().disguise && L0().disguise(S, p)) && !t.hidden && id !== p.job && !(t.hide && t.hide(S, p))).map(([id, t]) => {
       const r = t.ranks[0], l = lacks(S, p, r);
       const off = S.f.bonded ? '家奴之身，不得自谋生路' : STUCK.includes(p.job) ? '身在宫中，身不由己' : a < (t.min || 13) ? `年满 ${t.min || 13} 岁才行` : t.max && a > t.max ? `年过 ${t.max}，太迟了` : t.single && p.sp ? '已有婚配，不得应选' : l.length ? lackText(l) : root.Life.entry(S, p, id) || (t.gate && t.gate(S, p)) || (S.m - p.tried < 12 ? `刚碰过壁，${12 - S.m + p.tried} 个月后再试` : '');
-      return { id, n: t.n, x: t.x, first: r.n, cost: r.cost, g: r.g, cls: t.cls, need: r.need, p: clamp(t.base + chance(S, { ...p, rank: 0 }, r) - .55 + root.Life.entryBonus(S, p, id), .08, .96), off };
+      const girl = !t.who.includes(p.g); return { id, n: t.n, x: girl ? p.f.mlopen ? '营里还记得你的枪法。' : '束起头发，压低嗓子，女扮男装去投军。' : t.x, first: r.n, cost: r.cost, g: r.g, cls: t.cls, need: r.need, p: clamp(t.base + chance(S, { ...p, rank: 0 }, r) - .55 + root.Life.entryBonus(S, p, id), .08, .96) * (girl && !p.f.mlopen ? .6 : 1), off };
     });
   }
   function takeJob(S, p, id, rank = 1) { if (p.job && p.job !== id) p.skill *= .5; p.job = id; p.rank = rank; p.since = S.m; S.jt = (S.jt || 0) + 1; if (['harem', 'palace'].includes(id)) p.f.inpalace = 1; }
   function seekJob(S, id) {
     const p = me(S), j = jobs(S).find(x => x.id === id); if (!j || j.off) return null;
     const r = D.TRACKS[id].ranks[0], v = view(S); p.tried = S.m; S.money -= r.cost;
-    if (rnd(S) < j.p) { takeJob(S, p, id); p.tried = -99; note(S, `成为${r.n}。`); return { rise: 1, title: r.n, x: val(r.ok, v), d: { ...apply(S, p, { fame: 2, mood: 8 }), ...(r.cost && { money: -r.cost }) } }; }
+    if (rnd(S) < j.p) { L0().takeJob(S, p, id); p.tried = -99; note(S, `成为${r.n}。`); return { rise: 1, title: r.n, x: val(r.ok, v), d: { ...apply(S, p, { fame: 2, mood: 8 }), ...(r.cost && { money: -r.cost }) } }; }
     return { title: '没成', x: val(r.no, v), d: { ...apply(S, p, { mood: -6 }), ...(r.cost && { money: -r.cost }) } };
   }
   function rise(S, more = 0) {
@@ -296,7 +297,7 @@
     const sp = spouse(S, p), mo = p.g === 'f' ? p : sp, n = kids(S, p).length;
     if (S.f.preg && !sp && p.g === 'm') S.f.preg = 0;
     if (S.f.preg) { if (S.m >= S.f.preg) { S.f.preg = 0; S.q.unshift({ id: 'f_birth', c: { mo: mo.id } }); } }
-    else if (sp && mo && !['harem', 'palace'].includes(p.job) && age(S, mo) >= 17 && age(S, mo) < 43 && n < 7 && rnd(S) < (.042 - n * .007) * (p.bond > 60 ? 1.4 : p.bond < 25 ? .3 : 1)) { S.f.preg = S.m + 9; lines.push(p.g === 'f' ? '你有喜了。' : `${sp.n}有喜了。`); }
+    else if (sp && mo && !['harem', 'palace'].includes(p.job) && !(mo.job === 'army' && mo.f.mulan) && age(S, mo) >= 17 && age(S, mo) < 43 && n < 7 && rnd(S) < (.042 - n * .007) * (p.bond > 60 ? 1.4 : p.bond < 25 ? .3 : 1)) { S.f.preg = S.m + 9; lines.push(p.g === 'f' ? '你有喜了。' : `${sp.n}有喜了。`); }
     if (a !== S.lastAge) { S.lastAge = a; hooks.year.forEach(f => f(S, p, lines)); }
     hooks.month.forEach(f => f(S, lines));
     if (S.phase === 'play' && !S.ev) draw(S); return lines;

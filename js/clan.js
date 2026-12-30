@@ -35,7 +35,7 @@
   /** 分家：我得 share 份，其余随兄弟带走。族田不分 */
   const divide = share => (S, p) => { const l = homeSibs(S); S.money *= share; S.land = Math.ceil(S.land * share); S.shop = Math.ceil(S.shop * share); if (share < 1) S.debt = Math.round(S.debt * share); l.forEach(q => fork(S, q)); if (l.length) L.note(S, `与${l.map(q => q.n).join('、')}分家。`); };
   const all$ = (n, f = 'bond') => (S, p) => { for (const q of L.living(S)) if (!q.out && q.id !== p.id) q[f] = Math.max(0, Math.min(100, q[f] + n)); p.bond = Math.min(100, Math.max(0, p.bond + (f === 'bond' ? n / 2 : 0))); };
-  const fam = n => S => { S.fame = Math.max(0, S.fame + n); }, busy = p => ['harem', 'palace', 'king'].includes(p.job), grown = (S, p) => L.age(S, p) >= 15;
+  const fam = n => S => { S.fame = Math.max(0, S.fame + n); }, busy = p => ['harem', 'palace', 'king', 'eunuch'].includes(p.job), grown = (S, p) => L.age(S, p) >= 15;
   const boss = v => v.age >= 16 && !v.S.f.bonded && !busy(v.p), bagged = S => S.land + S.shop * 4 + S.money / 40;
   const list = [], V = (id, stage, title, text, opts, e = {}) => list.push({ id, stage, title, text, opts, a: [16, 99], cd: 120, ...e, if: v => boss(v) && (!e.if || e.if(v)) });
   const X = (id, stage, title, text, opts, e = {}) => list.push({ id, stage, title, text, opts, w: 0, ...e }); // 只由别处触发

@@ -48,13 +48,13 @@
   }
 
   /* ── 舞台与顶栏 ── */
-  const PLACE = { farm: 'village', craft: 'street', trade: 'street', exam: 'study', poet: 'study', army: 'fort', guard: 'fort', medic: 'clinic', opera: 'street', palace: 'palace', harem: 'palace', king: 'palace' };
+  const PLACE = { farm: 'village', craft: 'street', trade: 'street', exam: 'study', poet: 'study', army: 'fort', guard: 'fort', medic: 'clinic', opera: 'street', palace: 'palace', eunuch: 'palace', harem: 'palace', king: 'palace' };
   function homeStage() {
     const p = L.me(S), m = L.month(S), a = L.age(S, p), sky = [12, 1, 2].includes(m) ? 'snow' : m % 3 === 0 ? 'dusk' : m % 3 === 1 ? 'day' : 'day';
     const place = p.f.nun ? 'temple' : a < 13 ? (S.f.bonded ? 'home' : 'village') : PLACE[p.job] || (S.house >= 2 ? 'home' : 'village');
     return [place, place === 'home' && sky === 'day' ? 'dusk' : sky, null, sky === 'snow' ? 'snow' : [3, 4, 5].includes(m) ? 'petal' : [9, 10, 11].includes(m) ? 'leaf' : m === 7 || m === 8 ? 'firefly' : ''];
   }
-  const NPCNAME = { shen: '沈砚', shen2: '沈砚', aman: '阿蛮', aman2: '阿蛮', gu: '顾三娘', traveler: '程远', fox: '阿九', swordsman: '剑客' };
+  const NPCNAME = { consort: '贵妃', shen: '沈砚', shen2: '沈砚', aman: '阿蛮', aman2: '阿蛮', gu: '顾三娘', traveler: '程远', fox: '阿九', swordsman: '剑客' };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, star = () => S.ppl[(card && card.who) || (S.ev && S.ev.who)] || L.me(S);
   function shell() { // 过日子时弹在族谱上面；开局前与身后占满全屏
     if ($('.stage:not(.cover)')) return; const h = '<div class="stage"><div class="bg"></div><div class="cast"></div><canvas></canvas><header class="hud"></header></div><section class="panel"></section>';
@@ -202,7 +202,7 @@
     road() { // 职业路线：一行一页，标出第几职、月入、好处、门槛
       const p = L.me(S), ids = Object.keys(D.TRACKS).filter(k => k !== 'king' && (!D.TRACKS[k].hidden || k === p.job)); if (view.job === undefined) view.job = Math.max(0, ids.indexOf(p.job)); view.job = (view.job + ids.length) % ids.length;
       const id = ids[view.job], t = D.TRACKS[id], cur = p.job === id ? p.rank : 0, cols = innerWidth >= 600 ? 2 : 1, { part, pages } = cut(t.ranks.map((r, i) => [r, i + 1]), per(64, innerHeight < 480 ? 176 : 300, cols)), to = (D.TURN || {})[id] || [];
-      page(t.n, `共 ${t.ranks.length} 职 · ${t.who === 'm' ? '限男子' : t.who === 'f' ? '限女子' : '男女皆可'}`, `<div class="duo">${btn('data-road="-1"', '上一行', '', 'go')}${btn('data-road="1"', '下一行', '', 'go')}</div><p class="bag">${L.perkText && D.PERK[id] ? `每升一职，${L.perkText(id, 1)}` : t.x || ''}</p><div class="cols${cols}">${part.map(([r, i]) => `<div class="row still rung${i === cur ? ' hot' : cur && i < cur ? ' past' : ''}"><i class="no">${i}</i><div><b>${r.n}${r.pin ? `<i>${r.pin}</i>` : ''}${i === cur ? '<i>现任</i>' : ''}</b><small>${Object.entries(r.need).map(([k, v]) => k === 'gong' ? '须有功名' : `${k === 'money' ? '存银' : L.STAT[k]} ${v}`).join(' · ') || '考绩出众'}</small></div><em>${net(r)} 两/月${r.cost ? `<br>花 ${r.cost} 两` : ''}</em></div>`).join('')}</div>${to.map(x => `<p class="bag">岔路：做到第 ${x[0]} 职，可转${D.TRACKS[x[1]].n}第 ${x[2]} 职「${D.TRACKS[x[1]].ranks[x[2] - 1].n}」</p>`).join('')}`, pager(pages));
+      page(t.n, `共 ${t.ranks.length} 职 · ${id === 'army' ? '女子须女扮男装' : t.who === 'm' ? '限男子' : t.who === 'f' ? '限女子' : '男女皆可'}`, `<div class="duo">${btn('data-road="-1"', '上一行', '', 'go')}${btn('data-road="1"', '下一行', '', 'go')}</div><p class="bag">${L.perkText && D.PERK[id] ? `每升一职，${L.perkText(id, 1)}` : t.x || ''}</p><div class="cols${cols}">${part.map(([r, i]) => `<div class="row still rung${i === cur ? ' hot' : cur && i < cur ? ' past' : ''}"><i class="no">${i}</i><div><b>${r.n}${r.pin ? `<i>${r.pin}</i>` : ''}${i === cur ? '<i>现任</i>' : ''}</b><small>${Object.entries(r.need).map(([k, v]) => k === 'gong' ? '须有功名' : `${k === 'money' ? '存银' : L.STAT[k]} ${v}`).join(' · ') || '考绩出众'}</small></div><em>${net(r)} 两/月${r.cost ? `<br>花 ${r.cost} 两` : ''}</em></div>`).join('')}</div>${to.map(x => `<p class="bag">岔路：做到第 ${x[0]} 职，可转${D.TRACKS[x[1]].n}第 ${x[2]} 职「${D.TRACKS[x[1]].ranks[x[2] - 1].n}」</p>`).join('')}`, pager(pages));
     },
     jobs() {
       const l = L.jobs(S).sort((a, b) => !!a.off - !!b.off), cols = innerWidth >= 600 ? 2 : 1, { part, pages } = cut(l, per(68, 190, cols));

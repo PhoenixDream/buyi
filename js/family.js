@@ -11,7 +11,7 @@
     lu: { f: '陆娇娘', m: '陆承业', x: '强结的亲，每年伤体魄', g: { money: 3, body: -3 } },
   };
   const M = s => SP[s.f.sp || 'yan'][F(s) ? 'm' : 'f'], ta = s => F(s) ? '他' : '她', role = s => F(s) ? '丈夫' : '妻子';
-  const mar = s => has(s, 'married'), free = s => !has(s, 'bonded') && !has(s, 'noreg'), out = s => !on(s, 'palace'), offi = s => on(s, 'exam', 'army');
+  const mar = s => has(s, 'married'), free = s => !has(s, 'bonded') && !has(s, 'noreg'), out = s => !on(s, 'palace', 'eunuch') && !has(s, 'eunuch'), offi = s => on(s, 'exam', 'army');
   const R = (t, x, d, fx, e = {}) => { const o = O(t, x, d, e); if (fx) o.ok.fx = fx; if (e.nofx) o.no.fx = e.nofx; return o; };
   const wed = (who, bond) => s => { Object.assign(s.f, { married: s.turn + 1, sp: who, wedding: 1, divorced: 0 }); s.bond = bond; };
   const part = key => s => { Object.assign(s.f, { married: 0, love: 0, [key]: s.turn + 1 }); s.bond = 0; };

@@ -5,7 +5,7 @@
   const D = root.DATA, L = root.Life, { O, W, flag, by, cl } = D.H, list = [];
   const val = (v, ...a) => typeof v === 'function' ? v(...a) : v, k = s => 1 + s.rank, f = s => s.g === 'f';
   const alt = (...a) => (s, c) => val(a[(s.S.m * 31 + String(val(a[0], s, c)).length * 7 + (s.p.seen ? Object.keys(s.p.seen).length : 0)) % a.length], s, c);
-  const away = s => ['harem', 'king', 'palace'].includes(s.track);
+  const away = s => ['harem', 'king', 'palace', 'eunuch'].includes(s.track);
   const V = (id, stage, title, text, opts, e = {}) => list.push({ id, stage, title, text, opts, ...e, if: s => !away(s) && (!e.if || e.if(s)) });
   // 主题线：T 是开头（一生一次），N 是后文（只由前文引出）
   const T = (id, stage, title, text, opts, e) => V(id, stage, title, text, opts, { once: 1, w: 2.4, ...e });

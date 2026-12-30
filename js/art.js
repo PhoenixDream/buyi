@@ -184,13 +184,14 @@
   const CLOTH = [['#7f9da0', '#5a7a80'], ['#b98352', '#8c5d3e'], ['#8fae9a', '#5f8573'], ['#a9788a', '#7c5264'], ['#9a8fb0', '#6c6288'], ['#c2925a', '#946739'], ['#7d97b5', '#566f8f'], ['#b5716a', '#854b48']];
   function look(q, mood) {
     const f = q.g === 'f', a = q.age, r = q.rank, t = q.track, gray = a >= 72 ? '#e3ded6' : a >= 58 ? '#a59d98' : a >= 48 ? '#5b5355' : undefined;
-    const [c, c2] = CLOTH[[...(q.key || 'p1')].reduce((n, x) => n + x.charCodeAt(0), 0) % CLOTH.length], beard = f || a < 28 ? 0 : a >= 42 ? 'long' : a >= 32 ? 'short' : 0;
+    const [c, c2] = CLOTH[[...(q.key || 'p1')].reduce((n, x) => n + x.charCodeAt(0), 0) % CLOTH.length], beard = f || t === 'eunuch' || a < 28 ? 0 : a >= 42 ? 'long' : a >= 32 ? 'short' : 0;
     let o = { g: q.g, robe: c, robe2: c2, trim: '#efe3c6', hat: a < 13 ? (f ? 'twin' : 'bun') : f ? (a < 18 ? 'twin' : 'bun') : a < 20 ? 'bun' : 'cloth', ribbon: c2 };
     const G = q.gene; o.gene = G; if (G && f && !t && a >= 18) o.hat = ['bun', 'high', 'bun'][G[7]]; if (G && !f && a >= 20 && !t && G[7] === 1) o.hat = 'bun';
     if (a < 3) return { ...o, mood, kid: 1, baby: 1, hat: '', robe: '#d8503f', robe2: '#a8342b' }; if (a < 13) return { ...o, mood, kid: 1 };
     if (q.nun) o = { ...o, bald: f ? 0 : 1, hat: 'cloth', ribbon: '#8c8f94', robe: '#9a9da2', robe2: '#6d7076', trim: '#d9d6cc' };
     else if (t === 'king') o = { ...o, ...ROYAL, hat: f ? 'crown' : 'mian' };
     else if (q.dowager) o = { ...o, hat: 'crown', mark: 1, robe: '#5b2f6b', robe2: '#341a45', trim: GOLD, shawl: '#b98a35' };
+    else if (t === 'eunuch') Object.assign(o, { hat: 'cap', ribbon: r >= 6 ? GOLD : '#1f4e63', robe: r >= 6 ? '#a92e24' : r >= 4 ? '#6d3f7d' : '#3f6d86', robe2: r >= 6 ? '#6d1c1a' : r >= 4 ? '#40234c' : '#24475a', trim: r >= 6 ? GOLD : '#e6dcc4', badge: r >= 4 ? 1 : 0, prop: 'lamp' });
     else if (t === 'harem') Object.assign(o, r >= 6 ? { hat: 'crown', mark: 1, robe: '#c2352c', robe2: '#7d1d1c', trim: GOLD, shawl: '#1f4e63' } : r >= 4 ? { hat: 'crown', mark: 1, robe: '#9a3f78', robe2: '#5d2350', trim: GOLD } : { hat: 'high', mark: r >= 2, robe: r >= 2 ? '#d9799a' : '#e6a7a0', robe2: r >= 2 ? '#a34c70' : '#c0706f', trim: '#fbeee2' });
     else if (['exam', 'army', 'trade', 'medic', 'palace'].includes(t)) o = { ...hero({ g: q.g, track: t, rank: Math.min(r, 6), age: a }) }, o.gene = G, o.skin === 'fair' && delete o.skin;
     else if (t === 'clerk') Object.assign(o, { hat: f ? 'high' : 'square', robe: r >= 4 ? '#4b5f78' : '#77808a', robe2: r >= 4 ? '#2d3d52' : '#535c66', trim: '#e6dcc4', belt: '#2b3b44', prop: 'book' });
@@ -246,6 +247,7 @@
     swordsman: { g: 'm', hat: 'cloth', ribbon: '#3a3a48', robe: '#4a4f63', robe2: '#292c3c', trim: '#a8382b', beard: 'short', skin: 'tan', scar: 1, prop: 'spear' },
     foreigner: { g: 'm', hat: 'cap', ribbon: '#d98b3f', robe: '#a8452f', robe2: '#6d2a26', trim: '#f0c25a', beard: 'long', beardc: '#9a5a30', skin: 'tan', prop: 'purse' },
     boyking: { g: 'm', kid: 1, hat: 'cap', ribbon: '#c79a35', robe: '#e8c25a', robe2: '#b98a2c', trim: '#a92e24' },
+    consort: { mark: 1, hat: 'crown', robe: '#9a3f78', robe2: '#5d2350', trim: GOLD, shawl: '#c08a2e', g: 'f', brow: 'soft' },
     emperor: { g: 'm', hat: 'cap', ribbon: '#c79a35', robe: '#e8b93e', robe2: '#b0791f', trim: '#a92e24', badge: 1 },
   });
   Object.assign(NPC, {

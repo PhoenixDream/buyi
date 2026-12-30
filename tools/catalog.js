@@ -1,7 +1,7 @@
 // 从代码导出事件总表（检定属性：把样例的每项属性各加减 12，看成算是否变化）：node tools/catalog.js [模拟家族数，默认 40，0 为不模拟]
 // 写入 docs/EVENTS.md。数值取自真实数据；写成函数的数值与文字，用样例人物求值，仅供参考。
 const fs = require('fs'), path = require('path'), JS = path.join(__dirname, '../js/'), SIM = process.argv[2] === undefined ? 40 : +process.argv[2];
-const MODS = 'art data story family life events court exam trades clan stages auto funny career clanlife goals miles'.split(' '), from = {}, src = {};
+const MODS = 'art data story family life events court exam trades clan stages auto funny career clanlife mulan gongdou gonggong goals miles'.split(' '), from = {}, src = {};
 for (const f of MODS) { const p = JS + f + '.js'; if (!fs.existsSync(p)) continue; src[f] = fs.readFileSync(p, 'utf8'); require(p); const E = globalThis.Life && globalThis.Life.EVS || {}; for (const id in E) if (!from[id]) from[id] = f; }
 const { DATA: D, Life: L } = globalThis, EVS = L.EVS, all = Object.values(EVS), STAT = L.STAT, sources = Object.values(src).join('\n');
 const clone = o => JSON.parse(JSON.stringify(o)), one = x => String(x ?? '').replace(/\s+/g, ' ').replace(/\|/g, '/').trim();
@@ -34,7 +34,7 @@ function act(x, r) {
   for (const m of s.matchAll(/id: ?'(\w+)'/g)) if (EVS[m[1]]) next.add(m[1]); if (r.die) out.push(`去世（${r.die}）`); if (r.rise) out.push('晋升画面'); return { out, next };
 }
 const kind = e => { const i = e.id, m = from[i]; // 分类
-  if (/^of_/.test(i)) return '时机弹窗'; if (/^st_/.test(i)) return '人生关口'; if (m === 'funny') return '搞笑'; if (m === 'career') return '职业事件'; if (m === 'clanlife') return '一家人的事'; if (m === 'goals') return '目标与二回目'; if (/^h_/.test(i)) return '天下大事'; if (/^(hr_|kg_|kq_|pal_)/.test(i) || /harem|king|palace/.test((e.job || []).join())) return '宫廷';
+  if (/^of_/.test(i)) return '时机弹窗'; if (/^st_/.test(i)) return '人生关口'; if (m === 'funny') return '搞笑'; if (m === 'career') return '职业事件'; if (m === 'gonggong') return '公公'; if (m === 'gongdou') return '宫斗'; if (m === 'mulan') return '替父从军'; if (m === 'clanlife') return '一家人的事'; if (m === 'goals') return '目标与二回目'; if (/^h_/.test(i)) return '天下大事'; if (/^(hr_|kg_|kq_|pal_)/.test(i) || /harem|king|palace/.test((e.job || []).join())) return '宫廷';
   if (m === 'exam' || e.job && e.job.every(j => ['exam', 'clerk', 'army'].includes(j))) return '科举仕途'; if (/^(f_|au_split|p_|y_love|y_quarrel|xmwed|ghostwed|coffin2)/.test(i)) return '婚丧嫁娶'; if (m === 'clan' || /^k_/.test(i)) return '家族子女'; if (m === 'trades' || e.job) return '各行业'; if (/^au_ill/.test(i)) return '疾病'; if (D.QI.some(q => q.id === i)) return '奇遇'; if (m === 'stages') return e.once || e.w === 0 ? '人生主题线' : '日常'; if (m === 'auto') return '疾病与变故'; return e.old ? '旧剧情' : '日常'; };
 /** 条件函数的可读摘要：只取原始条件里的字段与数字 */
 const WORD = { track: '职业', rank: '阶', money: '银两', fame: '名望', learn: '学识', might: '武艺', social: '人情', looks: '容貌', body: '健康', mood: '心情', skill: '本业', age: '年龄', bond: '恩情' };
@@ -67,7 +67,7 @@ for (let s = 1; s <= SIM; s++) { let r = s * 97; const R = () => (r = (r * 11035
 const mid = (l, q = .5) => l.slice().sort((a, b) => a - b)[Math.floor(l.length * q)] ?? '—', dist = d => Object.entries(d).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join('、');
 
 /* ── 输出 ── */
-const AGES = [['童年', 0, 12], ['少年', 13, 17], ['青年', 18, 34], ['中年', 35, 54], ['晚年', 55, 99]], CATS = '人生关口 时机弹窗 婚丧嫁娶 家族子女 疾病 科举仕途 各行业 宫廷 人生主题线 日常 搞笑 奇遇 旧剧情 天下大事 目标与二回目 疾病与变故'.split(' '), o = [];
+const AGES = [['童年', 0, 12], ['少年', 13, 17], ['青年', 18, 34], ['中年', 35, 54], ['晚年', 55, 99]], CATS = '人生关口 时机弹窗 婚丧嫁娶 家族子女 疾病 科举仕途 各行业 职业事件 替父从军 宫廷 宫斗 公公 一家人的事 人生主题线 日常 搞笑 奇遇 旧剧情 天下大事 目标与二回目 疾病与变故'.split(' '), o = [];
 o.push('# 布衣行 · 事件与属性关联总表', '', '> 由 `node tools/catalog.js` 自动生成，请勿手改。函数型数值以样例人物求值（34 岁左右、各项属性约 50、存银 200 两），正增益在实际结算时还会按「越高越难涨」递减。', '', '## 一、汇总', '', `- 事件 **${all.length}** 个，选项 **${nOpt}** 个；有成败检定的选项 ${risky} 个（${Math.round(risky / nOpt * 100)}%）。`, `- 只增不减、又不花钱、无风险的选项 ${onlyUp} 个（${Math.round(onlyUp / nOpt * 100)}%）；完全没有数值与标记变化的选项 ${noChange} 个。`, `- 结局 ${D.LIFE_ENDS.length} 种。${SIM ? `模拟 ${SIM} 户、${lives} 段人生、${months} 个月：每月弹出 ${(evs / months).toFixed(2)} 件，见到 ${Object.keys(hit).length} 个事件、${Object.keys(ends).length} 种结局。` : ''}`, '');
 if (SIM) o.push('### 模拟概况（只点弹窗、随机选）', '', `- 当家人寿数中位 ${mid(age)}；评分中位 ${mid(score)}，前一成 ${mid(score, .9)}；去世时存银中位 ${mid(cash)} 两，前一成 ${mid(cash, .9)} 两。`, `- 死因：${dist(cause)}。临终职业：${dist(jobs)}。`, `- 第三代当家人去世时的门第：${dist(clans)}。`, '');
 o.push('### 属性的来源与消耗（各选项写明的数值相加；不含日常作息，也不含事件用代码另行增减的部分）', '', '| 属性 | 增加：次数 | 合计 | 减少：次数 | 合计 | 净值 | 作为检定的选项 |', '|---|--:|--:|--:|--:|--:|--:|'); for (const k of [...L.KEYS, 'money', 'bond']) { const t = tot[k] || { up: 0, upSum: 0, down: 0, downSum: 0 }; o.push(`| ${STAT[k]} | ${t.up} | +${Math.round(t.upSum)} | ${t.down} | ${Math.round(t.downSum)} | ${Math.round(t.upSum + t.downSum)} | ${checks[k] || 0} |`); }

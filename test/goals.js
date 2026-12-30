@@ -1,5 +1,5 @@
 // 六十年经营模拟：node test/goals.js [家族数] [批号] [tai|xun|shi|luan] [空|满继承]
-const fs = require('fs'); for (const f of ['art', 'data', 'story', 'family', 'life', 'events', 'court', 'exam', 'trades', 'clan', 'stages', 'auto', 'funny', 'career', 'clanlife', 'goals', 'miles']) if (fs.existsSync(__dirname + '/../js/' + f + '.js')) require('../js/' + f + '.js');
+const fs = require('fs'); for (const f of ['art', 'data', 'story', 'family', 'life', 'events', 'court', 'exam', 'trades', 'clan', 'stages', 'auto', 'funny', 'career', 'clanlife', 'mulan', 'gongdou', 'gonggong', 'goals', 'miles']) if (fs.existsSync(__dirname + '/../js/' + f + '.js')) require('../js/' + f + '.js');
 const L = globalThis.Life, N = +process.argv[2] || 60, base = (+process.argv[3] || 1) * 1e4, world = process.argv[4] || 'xun', full = !!process.argv[5], bad = new Set(), rate = {}, cnt = {}, g = {}, all = {}; let sum = 0, three = 0, zero = 0, pts = 0, ev = 0, len = 0, last = 0; const got = {};
 const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
 const PK = { lot: 3, silver: 3, land: 2, house: 1, book: 2, craft: 2, fist: 2, name: 2, soul: 1, box: 1, luck: 1, sib: 2, med: 1 };

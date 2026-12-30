@@ -4,7 +4,7 @@
  * 计数：p.f.goose 被鹅追过几回；p.f.quack 被胡半仙骗过几回；p.f.pot 漏锅进度；p.f.snore 见识过几回鼾声；p.f.wang 上过几回王婆的消息。 */
 (function (root) {
   const D = root.DATA, L = root.Life, { O, W, by, cl } = D.H, list = [];
-  const away = s => ['harem', 'king', 'palace'].includes(s.track), K = (s, c) => s.S.ppl[c.id], nm = (s, c) => K(s, c).n, who = (s, c) => L.call(s.S, K(s, c)) + K(s, c).n, ta = (s, c) => K(s, c).g === 'f' ? '她' : '他';
+  const away = s => ['harem', 'king', 'palace', 'eunuch'].includes(s.track), K = (s, c) => s.S.ppl[c.id], nm = (s, c) => K(s, c).n, who = (s, c) => L.call(s.S, K(s, c)) + K(s, c).n, ta = (s, c) => K(s, c).g === 'f' ? '她' : '他';
   const V = (id, stage, title, text, opts, e = {}) => list.push({ id, stage, title, text, opts, cd: 150, w: 1.1, ...e, if: s => !away(s) && !s.f.bonded && !s.p.f.nun && (!e.if || e.if(s)) });
   const J = (job, id, stage, title, text, opts, e = {}) => V(id, stage, title, text, opts, { job: [].concat(job), w: 1.6, ...e });
   const up = (key, n = 1) => (S, p) => { p.f[key] = (p.f[key] || 0) + n; }, all = (opts, fn) => opts.map(o => { for (const r of [o.ok, o.no]) if (r) { const was = r.do; r.do = (S, p, c) => { if (was) was(S, p, c); fn(S, p, c); }; } return o; });
