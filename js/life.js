@@ -163,13 +163,24 @@
 
   /* ── 家业 ── */
   const wage = (S, p) => p.job ? (rankOf(p).pay - rankOf(p).live) / 12 * (S.f.mourn > S.m && p.job === 'exam' ? 0 : 1) : 0;
+  const SHOPIN = 1.6; // 一间铺每月进项；行情 S.sw 每季一变，家里有人经商再多一成到三成
+  const keeper = S => { const r = Math.max(0, ...home(S).filter(p => p.job === 'trade').map(p => p.rank)); return Math.min(.3, r * .1); };
+  /** 每一笔进项是谁挣的：[{ id 或 k, n, v }]，从多到少；秋收按月摊进田里 */
+  function ledger(S) {
+    const b = budget(S), mine = me(S), bad = S.w.bad > S.m, l = [];
+    for (const p of home(S)) { const v = p.job && (p.id === S.me || age(S, p) >= 13) ? wage(S, p) * (p.id === S.me ? 1 : age(S, mine) < 16 ? .85 : .5) : age(S, p) >= 16 && age(S, p) < 60 && !p.job && p.id !== S.me ? .18 : 0; if (v > 0) l.push({ id: p.id, n: p.n, x: `${p.id === S.me ? '你' : call(S, p)} · ${p.job ? title(S, p) : '打零工'}`, v }); }
+    if (S.land) l.push({ k: 'land', n: '田', x: `${S.land * 10} 亩，含秋收`, v: b.land + S.land * .9 / 12 * (bad ? .15 : 1) * [.8, 1, 1.25][S.rent] * mod(S, 'est') });
+    if (S.shop) l.push({ k: 'shop', n: '铺', x: `${S.shop} 间，${(S.sw || 1) > 1.15 ? '生意兴隆' : (S.sw || 1) < .85 ? '生意冷清' : '生意平稳'}`, v: b.shop });
+    const out = [['吃穿用度', b.food], ['应酬人情', b.swell], ['宅子养护', b.up], ['束脩', b.study], ['利息', b.debt]].filter(x => x[1] > .005).map(([n, v]) => ({ n, v })), by = (x, y) => y.v - x.v;
+    return { in: l.sort(by), out: out.sort(by), sum: l.reduce((n, x) => n + x.v, 0), cost: out.reduce((n, x) => n + x.v, 0) };
+  }
   function budget(S) {
     const mine = me(S), h = home(S); let inc = 0;
     for (const p of h) if (age(S, p) >= 13 && p.job) inc += wage(S, p) * (p.id === S.me ? 1 : age(S, mine) < 16 ? .85 : .5); else if (age(S, p) >= 16 && age(S, p) < 60 && !p.job && p.id !== S.me) inc += .18;
-    const bad = S.w.bad > S.m, est = (S.land * .13 * [.8, 1, 1.25][S.rent] * (bad ? .3 : 1) + S.shop * .72 * (bad ? .8 : 1)) * mod(S, 'est');
+    const bad = S.w.bad > S.m, em = mod(S, 'est'), landIn = S.land * .13 * [.8, 1, 1.25][S.rent] * (bad ? .3 : 1) * em, shopIn = S.shop * SHOPIN * (S.sw || 1) * (bad ? .8 : 1) * (1 + keeper(S)) * em, est = landIn + shopIn;
     const heads = h.reduce((a, p) => a + (age(S, p) < 10 ? .5 : 1), 0), swell = Math.max(0, S.money - 100) * .013 + Math.max(0, S.money - 600) * .010; // 家底越厚，应酬、下人、亲戚越多
-    const live = ((heads * .15 * (1 + S.house * .55)) * (bad ? 1.35 : 1) + swell + S.house * S.house * .12) * mod(S, 'live') * (1 + (S.load || 0)) * (S.f.bonded ? .3 : 1) + S.school * .35, debt = S.debt * .015;
-    return { job: wage(S, mine), others: inc - wage(S, mine), est, live, debt, net: inc + est - live - debt };
+    const food = heads * .15 * (1 + S.house * .55) * (bad ? 1.35 : 1), up = S.house * S.house * .12, k = mod(S, 'live') * (1 + (S.load || 0)) * (S.f.bonded ? .3 : 1), live = (food + swell + up) * k + S.school * .35, debt = S.debt * .015;
+    return { job: wage(S, mine), others: inc - wage(S, mine), est, land: landIn, shop: shopIn, food: food * k, swell: swell * k, up: up * k, study: S.school * .35, live, debt, net: inc + est - live - debt };
   }
   /** 每个在家的人每月添多少、花多少，合起来等于 budget 的 job + others − live */
   function flow(S) {
@@ -185,7 +196,7 @@
     if (k === 'house') { const e = estate(S).house; if (!e || S.money < e.cost) return null; S.money -= e.cost; S.house++; S.fame += 5 * S.house; note(S, `搬进${e.n}。`); return { title: '乔迁之喜', x: `一家人搬进了${e.n}。头一晚，谁都没睡着，都在数房梁。`, d: { money: -e.cost, ...apply(S, me(S), { mood: 15 }) } }; }
     if (k === 'sell') { if (!S.land && !S.shop) return null; const s = S.shop ? 'shop' : 'land', c = Math.round(price(S, s) * .7); S[s]--; S.money += c; return { title: '变卖家产', x: s === 'shop' ? '铺子换了招牌。你绕着走了一个月。' : '地契交出去时，你又摸了一把那块地的土。', d: { money: c, ...apply(S, me(S), { mood: -7 }) } }; }
     if (k !== 'land' && k !== 'shop') return null; const c = price(S, k); if (S.money < c) return null; S.money -= c; S[k]++; S.fame += k === 'land' ? .8 : 2;
-    return { title: k === 'land' ? '置田' : '开铺', x: k === 'land' ? '你在地头插下界石。从今往后，这十亩地的收成姓' + S.sur + '。' : '鞭炮响过，伙计卸下门板，第一位客人是来问路的。', d: { money: -c, ...apply(S, me(S), { mood: 5 }) } };
+    return { title: k === 'land' ? '置田' : '开铺', x: k === 'land' ? '你在地头插下界石。从今往后，这十亩地的收成姓' + S.sur + '。' : `鞭炮响过，伙计卸下门板，第一位客人是来问路的。每月约进 ${(SHOPIN * mod(S, 'est') * (1 + keeper(S))).toFixed(1)} 两，每季报一次账。`, d: { money: -c, ...apply(S, me(S), { mood: 5 }) } };
   }
 
   /** 最多能借多少：看家声、田铺与宅子 */
@@ -290,6 +301,7 @@
     for (const q of living(S)) if (q.id !== S.me) { grow(S, q); if ((S.m - q.b) % 12 === 0) yearly(S, q, lines); if (q.body <= 0 && !q.dead) { const old = age(S, q) >= 60; die(S, q, old ? '寿终' : '病'); lines.push(`${call(S, q)}${q.n}${old ? '油尽灯枯，安详离世' : '身子垮了，没能熬过去'}。`); } }
     const a = age(S, p);
     if ((S.m - p.b) % 12 === 0) { lines.unshift(`你${cn(a)}岁了。`); S.fame += p.fame * .015; if (a === 60) lines.push('儿孙们给你做了花甲寿。'); }
+    if (S.shop && month(S) % 3 === 0) { const g = Math.round(budget(S).shop * 3), t = S.shop > 1 ? `${cn(S.shop)}间铺子` : '铺子', w = S.sw || 1; lines.push(w > 1.15 ? `${t}生意兴隆，这一季进账 ${g} 两。` : w < .85 ? `${t}生意冷清，这一季只进账 ${g} 两。` : `${t}这一季进账 ${g} 两。`); const r = rnd(S); S.sw = r < .2 ? .7 : r > .75 ? 1.4 : 1; }
     if (month(S) === 9 && S.land) { const h = S.w.bad > S.m ? .15 : .5 + rnd(S), g = Math.round(S.land * .9 * h * [.8, 1, 1.25][S.rent] * mod(S, 'est')); S.money += g; lines.push(h < .8 ? `今年歉收，只多得 ${g} 两。` : h > 1.2 ? `大丰收！多得 ${g} 两。` : `秋收入仓，多得 ${g} 两。`); }
     if (p.body > 30) p.f.frail = 0; else if (!p.f.frail && p.body > 0) { p.f.frail = 1; lines.push('你的身子一天不如一天。健康耗尽，人就走了。'); }
     if (p.body <= 0) { die(S, p, a >= 60 ? '寿终' : '病'); return lines; }
@@ -396,5 +408,5 @@
   }
   const over = S => { const e = ending(S), p = me(S); if (S.phase !== 'over') { S.lives.push({ n: p.n, a: age(S, p), t: title(S, p), e: e.name, s: e.score }); S.phase = 'over'; } };
 
-  root.Life = { norm, mod, tag, price, credit, borrow, repay, hooks, actions, doAction, prune, near, lackText, lacks, chance, create, step, draw, choose, current, view, apply, reg, EVS, me, P, age, alive, all, living, kids, spouse, call, title, rankOf, nextRank, clan, date, month, cn, promo, rise, jobs, seekJob, takeJob, quit, budget, flow, estate, buy, mates, mateText, marry, birth, die, crown, ending, heirs, inherit, over, note, rnd, pick, person, adult, vigor, blow, STAT, KEYS, FOCUS, PLAN, BIRTH, GOOD, LOW, born, calm, SCOPE, crowd, spread, GIVEN, SUR, CLAN, MATE, SOFT };
+  root.Life = { norm, mod, tag, price, credit, borrow, repay, hooks, actions, doAction, prune, near, lackText, lacks, chance, create, step, draw, choose, current, view, apply, reg, EVS, me, P, age, alive, all, living, kids, spouse, call, title, rankOf, nextRank, clan, date, month, cn, promo, rise, jobs, seekJob, takeJob, quit, budget, ledger, SHOPIN, flow, estate, buy, mates, mateText, marry, birth, die, crown, ending, heirs, inherit, over, note, rnd, pick, person, adult, vigor, blow, STAT, KEYS, FOCUS, PLAN, BIRTH, GOOD, LOW, born, calm, SCOPE, crowd, spread, GIVEN, SUR, CLAN, MATE, SOFT };
 })(typeof window === 'undefined' ? globalThis : window);

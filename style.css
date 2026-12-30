@@ -340,3 +340,4 @@ dialog::backdrop { background: #061416d0; }
 .slim { align-items: center; } .slim .sub { margin: 0; } .miles .meter { display: block; margin-top: 4px; } .miles small { display: block; } .mile { text-align: center; margin: 0 0 6px; } .hint-mile { display: block; margin-top: 6px; font: 600 13px/1.4 var(--sans); color: #8a5a17; }
 .row.miles { height: auto; min-height: 76px; padding-block: 6px; } .miles .no { flex: none; } .slim .btn { padding-block: 4px; }
 @media (max-height: 640px) and (max-width: 599px) { .slim .btn { padding-block: 0; min-height: 34px; } .slim .btn small { display: none; } .vows { gap: 5px; } }
+.row.coin { height: auto; min-height: 62px; padding-block: 5px; } .coin > div { flex: 1; } .coin .meter { display: block; margin-top: 4px; } .coin.out { opacity: .85; } .coin.out .meter i { background: #8c8f94; } .coin em { text-align: right; }
