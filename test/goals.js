@@ -1,0 +1,21 @@
+// 六十年经营模拟：node test/goals.js [家族数] [批号] [tai|xun|shi|luan] [空|满继承]
+const fs = require('fs'); for (const f of ['art', 'data', 'story', 'family', 'life', 'events', 'court', 'exam', 'trades', 'clan', 'stages', 'auto', 'funny', 'goals']) if (fs.existsSync(__dirname + '/../js/' + f + '.js')) require('../js/' + f + '.js');
+const L = globalThis.Life, N = +process.argv[2] || 60, base = (+process.argv[3] || 1) * 1e4, world = process.argv[4] || 'xun', full = !!process.argv[5], bad = new Set(), rate = {}, cnt = {}, g = {}, all = {}; let sum = 0, three = 0, zero = 0, pts = 0, ev = 0, len = 0, last = 0; const got = {};
+const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
+const PK = { silver: 3, land: 2, house: 1, book: 2, craft: 2, fist: 2, name: 2, soul: 1, box: 1, luck: 1, sib: 2, med: 1 };
+for (let i = 0; i < N; i++) {
+  mem['buyi.feats'] = '{}'; mem['buyi.luck'] = '999'; mem['buyi.ng'] = JSON.stringify({ n: 3, past: { n: '前人', apt: { learn: 1.4, might: 1.2, skill: 1.3, social: 1.2 } } });
+  let r = base + i * 7919; const R = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, o = { sur: '苏', name: '试', g: i % 2 ? 'm' : 'f', o: Object.keys(L.BIRTH)[i % 6], seed: base + i };
+  let S = full || world !== 'xun' ? L.createNG(o, { perks: full ? PK : {}, world }) : L.create(o), k = 0; if (!S) { bad.add('建局失败'); break; }
+  while (!S.due && k++ < 6000) {
+    if (S.phase !== 'play') { const h = L.heirs(S)[0]; L.inherit(S, h ? h.id : 'adopt'); continue; }
+    if (S.ev) { const e = L.current(S), l = e.opts.filter(x => !x.off); if (!l.length) { bad.add('无选项 ' + e.id); break; } const safe = l.filter(x => !x.end), q = safe.length ? safe : l, best = q.slice().sort((a, b) => (b.p ?? .7) - (a.p ?? .7)); const c = L.choose(S, (R() < .5 ? best[0] : q[Math.floor(R() * q.length)]).i); ev++; if (!c || /undefined|NaN|\[object/.test(c.x + c.title)) bad.add('结果异常 ' + e.id); } else { L.step(S); if (k % 60 === 0) S = JSON.parse(JSON.stringify(S)); }
+  }
+  if (!S.due) { bad.add('没有到期'); continue; } const T = L.term(S); if (T.year !== T.of || T.left || !T.over) bad.add('期限不对 ' + JSON.stringify(T)); const rep = L.report(S), v = rep.vows, d = v.filter(x => x.done).length; if (L.report(S).points !== rep.points || mem['buyi.luck'] === undefined) bad.add('重复结算');
+  sum += d; three += d === 3; zero += d === 0; pts += rep.points; g[rep.grade] = (g[rep.grade] || 0) + 1; for (const x of v) { const q = rate[x.tier + ' ' + x.n] = rate[x.tier + ' ' + x.n] || [0, 0]; q[1]++; q[0] += x.done; } S.got.forEach(x => got[x] = (got[x] || 0) + 1); len += rep.score; if (rep.lines.some(x => /undefined|NaN/.test(x)) || !L.yearly(S).length) bad.add('评语或小结异常');
+  for (const [id, a] of Object.entries(L.VOW)) { const q = all[id] = all[id] || [a[0], a[1], 0]; q[2] += Math.floor(a[4](S)) >= a[3]; } S.due = 0; const m = S.m; if (!S.ev && S.phase === 'play') { L.step(S); if (S.m !== m + 1 || S.due) bad.add('无尽经营走不动'); } last = JSON.stringify(S).length;
+  if (process.env.LONG) { for (let q = 0; q < 5000 && S.m < S.m0 + 140 * 12; q++) { if (S.phase !== 'play') { const h = L.heirs(S)[0]; L.inherit(S, h ? h.id : 'adopt'); } else if (S.ev) { const l = L.current(S).opts.filter(x => !x.off), m = l.filter(x => !x.end), u = m.length ? m : l; if (!u.length) { bad.add('长局无选项'); break; } L.choose(S, u[Math.floor(R() * u.length)].i); } else { if (S.money > 260 && R() < .2) L.buy(S, ['shop', 'house', 'land'][i % 3]); L.step(S); } if (S.due) bad.add('重复到期'); } S.got.forEach(x => got[x] = (got[x] || 0) + 1); }
+}
+console.log(`${world}${full ? ' 满继承' : ''}：${N} 家，平均完成 ${(sum / N).toFixed(2)}，全成 ${(three / N * 100).toFixed(0)}%，全无 ${(zero / N * 100).toFixed(0)}%，福泽 ${(pts / N).toFixed(1)}，分 ${(len / N).toFixed(0)}，存档 ${(last / 1024).toFixed(0)}KB，评级 ${['甲上', '甲', '乙上', '乙', '丙', '丁'].map(k => k + (g[k] || 0)).join(' ')}`);
+if (!process.env.BRIEF) { console.log('全池达成率', Object.values(all).map(a => `${a[0]}${a[1]}${Math.round(a[2] / N * 100)}`).join(' ')); const F = L.feats(); console.log(`成就 ${F.length} 个，本批见到 ${Object.keys(got).length}，未见：`, F.filter(f => !got[f.id]).map(f => f.n).join('、')); }
+console.log(bad.size ? '异常 ' + [...bad].slice(0, 8).join('；') : '无异常'); process.exit(bad.size ? 1 : 0);
