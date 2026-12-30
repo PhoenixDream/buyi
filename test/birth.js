@@ -1,6 +1,6 @@
 // 各出身的起落：node test/birth.js [每种户数]。看早期饥荒、五年与六十年的家底、志愿
 const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
-for (const f of ['art', 'data', 'story', 'family', 'life', 'events', 'court', 'exam', 'trades', 'clan', 'stages', 'auto', 'funny', 'career', 'clanlife', 'mulan', 'gongdou', 'gonggong', 'goals', 'miles']) require('../js/' + f + '.js');
+for (const f of ['art', 'data', 'story', 'family', 'life', 'events', 'court', 'exam', 'trades', 'clan', 'stages', 'auto', 'funny', 'career', 'clanlife', 'mulan', 'gongdou', 'gonggong', 'buff', 'goals', 'miles']) require('../js/' + f + '.js');
 const L = globalThis.Life, N = +process.argv[2] || 12, med = a => a.sort((x, y) => x - y)[a.length >> 1], out = {}, seen = { 好: 0, 差: 0, 普通: 0 };
 for (let i = 0; i < 2000; i++) { const S = L.create({ sur: '苏', name: '禾', g: 'm', o: 'farm', seed: i * 7919 + 3, bet: true }); seen[L.GOOD[S.o] ? '好' : L.LOW[S.o] ? '差' : '普通']++; }
 for (const o of ['farm', 'poet', ...Object.keys(L.LOW), ...Object.keys(L.GOOD)]) { const r = { 断炊月: 0, 早逝: 0, 五年: [], 二十年: [], 四十年: [], 六十年: [], 心情五年: [], 志愿: 0 };

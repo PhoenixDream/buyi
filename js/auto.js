@@ -165,7 +165,7 @@
     for (const q of kin) if (q.que && q.que.some(e => !e.at || e.at <= S.m)) if (one(q)) return lines; // 早先埋下的后续
     if (L.calm(S)) return lines;
     // 按需要排：该成家的先说亲，再是各行的职业事件，再是一家人的事，再是时机，最后才是闲事
-    const all0 = [L.me(S), ...kin.filter(q => q.id !== S.me)]; if (L.muster && (L.battle(S, all0) || L.muster(S, all0) || L.draft(S, all0) || L.castoff(S, all0))) return lines;
+    const all0 = [L.me(S), ...kin.filter(q => q.id !== S.me)]; if (L.muster && (L.battle(S, all0) || L.muster(S, all0) || L.draft(S, all0) || L.castoff(S, all0) || (L.fate && L.fate(S, all0)))) return lines;
     const me = L.me(S), ask = id => { L.draw(S, e => e.id === id); return !!S.ev; };
     if (!me.sp && L.age(S, me) >= 17 && L.age(S, me) <= 48 && L.rnd(S) < .3 && ask('f_match')) return lines;
     if (kin.some(q => (q.fa === me.id || q.mo === me.id) && !q.sp && !q.f.nowed && L.age(S, q) >= 17) && L.rnd(S) < .07 && ask('k_wed')) return lines;

@@ -88,6 +88,7 @@
   /* 选项底下标出可能增减的属性 */
   /** 牵动多人时，按范围列出：全家 5 人 心情 +4 */
   const groups = g => (g || []).map(x => `<div class="chips many"><b>${x.n} ${x.c} 人</b>${Object.entries(x.d).map(([k, v]) => `<span class="chip${v < 0 ? ' bad' : ''}">${icon(k)}${L.STAT[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('')}</div>`).join('');
+  const luckOf = l => (l || []).map(b => `<div class="chips many"><b>${b.off ? '抵消' : '限时'}</b><span class="chip omenchip${b.good ? '' : ' bad'}">${b.off ? `「${b.n}」没了` : `${b.n} · ${b.m} 个月`}</span>${b.off ? '' : `<small>${b.x}</small>`}</div>`).join('');
   const nth = p => p.job && p.job !== 'king' ? `第 ${p.rank} 职 / 共 ${D.TRACKS[p.job].ranks.length} 职` : '', net = r => { const n = (r.pay - r.live) / 12; return n < 9.95 ? n.toFixed(1) : String(Math.round(n)); };
 
   /* ── 主画面 ── */
@@ -99,7 +100,7 @@
     save(); if ($('.fete')) { $('.fete').remove(); particles(null); shown.bits = null; }
     if (!card && S.phase === 'play' && !S.ev && L.mileCard) card = L.mileCard(S);
     if (card && card.mile) return milestone(card);
-    if (card) return card.rise ? fete(card) : frame(card.stage, faceOf(card), esc(card.title), text(card.x) + chips(card.d) + groups(card.g), btn('data-do="next"', '继续', '', 'main go'));
+    if (card) return card.rise ? fete(card) : frame(card.stage, faceOf(card), esc(card.title), text(card.x) + chips(card.d) + groups(card.g) + luckOf(card.bf), btn('data-do="next"', '继续', '', 'main go'));
     if (S.phase !== 'play') return over(); if (S.due === 1 && L.report && !S.ev) return settle();
     const e = L.current(S);
     if (e) return frame(e.stage, 'calm', esc(e.title), text(e.text) + (m => m ? `<span class="hint-mile">里程碑「${m.title}」 ${m.now} / ${m.goal}</span>` : '')(L.mileOf && L.mileOf(S, e.id || S.ev.id)), e.opts.map(o => btn(`data-opt="${o.i}"`, esc(o.t), [o.cost && `花 ${o.cost} 两`, o.off ? '银两不够' : o.p !== null && odds(o.p)].filter(Boolean).join(' · '), o.force ? 'force' : '', o.off)).join(''));
@@ -143,12 +144,13 @@
     if ($('.pop')) { $('.pop').remove(); particles(null); shown = { tree: shown.tree }; }
     if (!$('.home')) {
       particles(null); shown = {}; app.innerHTML = `<div class="home"><header class="top"><button class="pill time" data-do="play" aria-label="暂停或继续"><i class="pp"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M8.500,5.600Q8.500,4.200 9.800,4.900L19,10.700Q20.300,11.900 19,13.200L9.800,19.100Q8.500,19.800 8.500,18.400Z"/><path class="hold" d="M8.500,6V18M15.500,6V18"/></svg></i><b></b></button><button class="pill sp" data-do="speed" aria-label="快慢"></button><div class="pill joy" title="全家心情">${icon('body')}<b></b></div><button class="pill cash" data-view="cash" title="银两">${A.icon('money')}<b></b><small></small></button></header>
-        <div class="tree"><div class="paper"></div><div class="world"></div><div class="banner"><b></b><small></small></div><button class="goalbar" data-view="vows" aria-label="家族志愿"></button><div class="newsbox" aria-live="polite"></div></div>
+        <div class="tree"><div class="paper"></div><div class="world"></div><div class="banner"><b></b><small></small></div><button class="goalbar" data-view="vows" aria-label="家族志愿"></button><button class="omens" data-view="omen" aria-label="家中近况"></button><div class="newsbox" aria-live="polite"></div></div>
         <section class="deck"><div class="stats named"></div><div class="zoom"><small>远</small><input type="range" min="40" max="160" aria-label="缩放族谱"><small>近</small></div><nav class="tabs"></nav></section></div>`; tree(); }
     const p = L.me(S), b = L.budget(S), set = (q, h) => { const e = $(q); if (e.dataset.h !== h) { e.innerHTML = h; e.dataset.h = h; } };
     set('.time b', L.date(S).replace(/ (.+)$/, `<small>$1${clock.on ? '' : ' · 已暂停'}</small>`)); $('.home').classList.toggle('run', clock.on); set('.sp', '×' + clock.sp); const j = happy(); set('.joy b', j + '%'); $('.joy').style.setProperty('--v', j + '%'); $('.joy').classList.toggle('warn', j < 35);
     set('.cash b', num(S.money)); set('.cash small', inch(b.net) + '/月'); $('.cash').classList.toggle('minus', b.net < 0);
     set('.banner b', `${esc(S.sur)}家 · 第${L.cn(S.gen)}代`); const tm = L.term && L.term(S), vs = L.vows ? L.vows(S) : []; set('.banner small', [L.clan(S), '家声 ' + Math.round(S.fame), b.est > .05 && `田铺 +${b.est.toFixed(1)}/月`].filter(Boolean).join(' · ')); set('.goalbar', tm ? `<b>${tm.over ? '无尽经营' : `第 ${tm.year} 年 / ${tm.of}`}</b>${vs.map(v => `<i class="${v.done ? 'ok' : ''}" style="--v:${Math.min(100, v.now / v.max * 100)}%"></i>`).join('')}<span>志愿 ${vs.filter(v => v.done).length}/${vs.length}</span>` : '');
+    set('.omens', ((l, w) => [...l.slice(0, w ? 2 : 3).map(b => `<i class="${b.good ? '' : 'bad'}">${b.n}<small>${b.left}月</small></i>`), l.length > (w ? 2 : 3) ? `<i>+${l.length - (w ? 2 : 3)}</i>` : '', w ? `<i class="dark">${w}</i>` : ''].join(''))(L.buffs(S), L.wary(S)));
     set('.newsbox', (feed.length ? feed : [hint()]).slice(-3).map(text).join('')); set('.deck .stats', ['body', 'mood', 'learn', 'might', 'social', 'fame'].map(k => `<div class="cell"><small>${L.STAT[k]}</small>${bar(p, k)}</div>`).join(''));
     set('.tabs', [['kin', '家族'], ['estate', '家业'], ['bless', '祖荫'], ['vows', '志愿'], ['job', '前程'], ['me', '生平']].map(([k, n]) => `<button data-view="${k}">${n}${k === 'job' && news() ? '<i></i>' : ''}</button>`).join(''));
     const st = homeStage(), pk = st[0] + st[1]; if ($('.paper').dataset.k !== pk) { $('.paper').innerHTML = A.scene(st[0], st[1]); $('.paper').dataset.k = pk; }
@@ -199,6 +201,10 @@
       const g = L.ledger(S), b = L.budget(S), cols = innerWidth >= 600 ? 2 : 1, line = (x, all, out, top) => `<div class="row still coin${out ? ' out' : ''}${top ? ' hot' : ''}"><div><b>${esc(x.n)}${top ? '<i>大头</i>' : ''}</b><small>${x.x || '花销'}</small><span class="meter"><i style="width:${Math.max(2, x.v / all * 100)}%"></i></span></div><em>${out ? '−' : '+'}${x.v.toFixed(1)} 两<br>${Math.round(x.v / all * 100)}%</em></div>`;
       const l = [...g.in.map((x, i) => line(x, g.sum, 0, !i)), ...g.out.map(x => line(x, g.cost, 1))], { part, pages } = cut(l, per(70, innerHeight < 480 ? 150 : 232, cols));
       page('收支明细', `每月 ${b.net >= 0 ? '+' : '−'}${Math.abs(b.net).toFixed(1)} 两`, `<p class="bag">进项共 ${g.sum.toFixed(1)} 两，花销共 ${g.cost.toFixed(1)} 两。${b.swell > 2 ? '存银越多，应酬越大，置产比攒着划算。' : S.land ? '田的秋收已摊到每月。' : ''}</p><div class="cols${cols}">${part.join('')}</div>`, pager(pages));
+    },
+    omen() { // 家中近况：限时状态与把柄
+      const l = L.buffs(S), w = L.wary(S), cols = innerWidth >= 600 ? 2 : 1, rows = [...l.map(b => `<div class="row still coin omen${b.good ? '' : ' bad'}"><div><b>${b.n}</b><small>${b.x}</small></div><em>还剩<br>${b.left} 个月</em></div>`), ...(w ? [`<div class="row still coin omen dark"><div><b>${w}</b><small>家里做过的一些事，外头有人记着</small></div></div>`] : [])];
+      page('家中近况', '好运会走，霉运也会', rows.length ? `<div class="cols${cols}">${rows.join('')}</div>` : '<p class="bag">眼下风平浪静，没有好运，也没有霉运。</p>', '');
     },
     miles() { // 里程碑：每条线显示下一档的进度和奖励
       const l = L.miles(S), cols = innerWidth >= 600 ? 2 : 1, { part, pages } = cut(l, per(84, 150, cols));
