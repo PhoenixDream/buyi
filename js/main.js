@@ -88,9 +88,7 @@
   /* 选项底下标出可能增减的属性 */
   /** 牵动多人时，按范围列出：全家 5 人 心情 +4 */
   const groups = g => (g || []).map(x => `<div class="chips many"><b>${x.n} ${x.c} 人</b>${Object.entries(x.d).map(([k, v]) => `<span class="chip${v < 0 ? ' bad' : ''}">${icon(k)}${L.STAT[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('')}</div>`).join('');
-  const reach = o => (o.g || []).slice(0, 2).map(x => `<span class="mv"><i class="all">${x.n}</i>${x.up.map(k => `<i class="u">${L.STAT[k]}↑</i>`).join('')}${x.down.map(k => `<i class="d">${L.STAT[k]}↓</i>`).join('')}</span>`).join('');
   const nth = p => p.job && p.job !== 'king' ? `第 ${p.rank} 职 / 共 ${D.TRACKS[p.job].ranks.length} 职` : '', net = r => { const n = (r.pay - r.live) / 12; return n < 9.95 ? n.toFixed(1) : String(Math.round(n)); };
-  const moves = o => { const up = o.up || [], dn = o.down || [], l = [...up.filter(k => !dn.includes(k)).map(k => [k, 1]), ...dn.filter(k => !up.includes(k)).map(k => [k, 0]), ...up.filter(k => dn.includes(k)).map(k => [k, 2])].slice(0, 5); return l.length ? `<span class="mv">${l.map(([k, u]) => `<i class="${'dub'[u]}" title="${L.STAT[k]}${['可能减少', '可能增加', '看成败'][u]}">${L.STAT[k]}${'↓↑±'[u]}</i>`).join('')}</span>` : ''; };
 
   /* ── 主画面 ── */
   function toast() { if ($('.settle')) return; const l = L.newFeats && S ? L.newFeats(S) : []; if (!l.length) return; const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.innerHTML = l.slice(0, 2).map(f => `<b>成就</b> ${f.n}<small>${f.x}</small>`).join(''); app.append(e); setTimeout(() => e.remove(), 3200); }
@@ -104,7 +102,7 @@
     if (card) return card.rise ? fete(card) : frame(card.stage, faceOf(card), esc(card.title), text(card.x) + chips(card.d) + groups(card.g), btn('data-do="next"', '继续', '', 'main go'));
     if (S.phase !== 'play') return over(); if (S.due === 1 && L.report && !S.ev) return settle();
     const e = L.current(S);
-    if (e) return frame(e.stage, 'calm', esc(e.title), text(e.text) + (m => m ? `<span class="hint-mile">里程碑「${m.title}」 ${m.now} / ${m.goal}</span>` : '')(L.mileOf && L.mileOf(S, e.id || S.ev.id)), e.opts.map(o => btn(`data-opt="${o.i}"`, esc(o.t), [o.cost && `花 ${o.cost} 两`, o.off ? '银两不够' : o.p !== null && odds(o.p), o.end && '此生归宿'].filter(Boolean).join(' · ') + moves(o) + reach(o), o.force ? 'force' : '', o.off)).join(''));
+    if (e) return frame(e.stage, 'calm', esc(e.title), text(e.text) + (m => m ? `<span class="hint-mile">里程碑「${m.title}」 ${m.now} / ${m.goal}</span>` : '')(L.mileOf && L.mileOf(S, e.id || S.ev.id)), e.opts.map(o => btn(`data-opt="${o.i}"`, esc(o.t), [o.cost && `花 ${o.cost} 两`, o.off ? '银两不够' : o.p !== null && odds(o.p)].filter(Boolean).join(' · '), o.force ? 'force' : '', o.off)).join(''));
     if (view) return VIEWS[view.n]();
     home();
   }

@@ -160,7 +160,7 @@
     if (S.phase !== 'play') return lines;
     if (L.month(S) === 1) { if (lv.ren) { const n = Math.round(home(S).length * .5 * lv.ren + .5); S.money += n; S.earn += n; } if (lv.shou) for (const p of L.living(S)) p.body = Math.min(100, p.body + lv.shou); }
     L.living(S).forEach(p => { gene(S, p); const q = L.spouse(S, p); if (q && q.out && !p.out && !p.fa && !p.mo && p.id !== S.me) p.out = 1; }); /* 嫁到外面的随夫家走 */ if (S.ev || lessons(S) || mishap(S) || gate(S)) return lines;
-    if (S.m >= (S.blessAt ?? (S.blessAt = S.m + 30)) && !S.f.bonded) { const l = Object.keys(D.BLESS).filter(k => (lv[k] || 0) < D.BLESS[k].max), c = []; while (c.length < 3 && l.length) c.push(l.splice(Math.floor(L.rnd(S) * l.length), 1)[0]); const first = S.blessAt === S.heirAt; S.blessAt = S.m + 84; if (c.length) { S.ev = { id: 'of_bless', c: { first, l: c.map(k => ({ k: 'bless', id: k, t: `${D.BLESS[k].n}：${D.BLESS[k].x}` })) } }; return lines; } }
+    if (S.m >= (S.blessAt ?? (S.blessAt = S.m + 30)) && !S.f.bonded) { const l = Object.keys(D.BLESS).filter(k => (lv[k] || 0) < D.BLESS[k].max), c = []; while (c.length < 3 && l.length) c.push(l.splice(Math.floor(L.rnd(S) * l.length), 1)[0]); const first = S.blessAt === S.heirAt; S.blessAt = S.m + 84; if (c.length) { S.ev = { id: 'of_bless', c: { first, l: c.map(k => ({ k: 'bless', id: k, t: D.BLESS[k].n })) } }; return lines; } }
     const kin = home(S).filter(p => L.age(S, p) >= 5), one = q => { as(S, q, () => { if (S.phase === 'play' && !S.ev) L.draw(S); }); if (S.ev && !S.ev.who && q.id !== S.me) S.ev.who = q.id; return !!S.ev; };
     for (const q of kin) if (q.que && q.que.some(e => !e.at || e.at <= S.m)) if (one(q)) return lines; // 早先埋下的后续
     if (L.calm(S)) return lines;
