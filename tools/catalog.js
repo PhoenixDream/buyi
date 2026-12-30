@@ -1,7 +1,7 @@
 // 从代码导出事件总表（检定属性：把样例的每项属性各加减 12，看成算是否变化）：node tools/catalog.js [模拟家族数，默认 40，0 为不模拟]
 // 写入 docs/EVENTS.md。数值取自真实数据；写成函数的数值与文字，用样例人物求值，仅供参考。
 const fs = require('fs'), path = require('path'), JS = path.join(__dirname, '../js/'), SIM = process.argv[2] === undefined ? 40 : +process.argv[2];
-const MODS = 'art data story family life events court exam trades clan stages auto funny goals'.split(' '), from = {}, src = {};
+const MODS = 'art data story family life events court exam trades clan stages auto funny career clanlife goals miles'.split(' '), from = {}, src = {};
 for (const f of MODS) { const p = JS + f + '.js'; if (!fs.existsSync(p)) continue; src[f] = fs.readFileSync(p, 'utf8'); require(p); const E = globalThis.Life && globalThis.Life.EVS || {}; for (const id in E) if (!from[id]) from[id] = f; }
 const { DATA: D, Life: L } = globalThis, EVS = L.EVS, all = Object.values(EVS), STAT = L.STAT, sources = Object.values(src).join('\n');
 const clone = o => JSON.parse(JSON.stringify(o)), one = x => String(x ?? '').replace(/\s+/g, ' ').replace(/\|/g, '/').trim();
@@ -34,7 +34,7 @@ function act(x, r) {
   for (const m of s.matchAll(/id: ?'(\w+)'/g)) if (EVS[m[1]]) next.add(m[1]); if (r.die) out.push(`去世（${r.die}）`); if (r.rise) out.push('晋升画面'); return { out, next };
 }
 const kind = e => { const i = e.id, m = from[i]; // 分类
-  if (/^of_/.test(i)) return '时机弹窗'; if (/^st_/.test(i)) return '人生关口'; if (m === 'funny') return '搞笑'; if (m === 'goals') return '目标与二回目'; if (/^h_/.test(i)) return '天下大事'; if (/^(hr_|kg_|kq_|pal_)/.test(i) || /harem|king|palace/.test((e.job || []).join())) return '宫廷';
+  if (/^of_/.test(i)) return '时机弹窗'; if (/^st_/.test(i)) return '人生关口'; if (m === 'funny') return '搞笑'; if (m === 'career') return '职业事件'; if (m === 'clanlife') return '一家人的事'; if (m === 'goals') return '目标与二回目'; if (/^h_/.test(i)) return '天下大事'; if (/^(hr_|kg_|kq_|pal_)/.test(i) || /harem|king|palace/.test((e.job || []).join())) return '宫廷';
   if (m === 'exam' || e.job && e.job.every(j => ['exam', 'clerk', 'army'].includes(j))) return '科举仕途'; if (/^(f_|au_split|p_|y_love|y_quarrel|xmwed|ghostwed|coffin2)/.test(i)) return '婚丧嫁娶'; if (m === 'clan' || /^k_/.test(i)) return '家族子女'; if (m === 'trades' || e.job) return '各行业'; if (/^au_ill/.test(i)) return '疾病'; if (D.QI.some(q => q.id === i)) return '奇遇'; if (m === 'stages') return e.once || e.w === 0 ? '人生主题线' : '日常'; if (m === 'auto') return '疾病与变故'; return e.old ? '旧剧情' : '日常'; };
 /** 条件函数的可读摘要：只取原始条件里的字段与数字 */
 const WORD = { track: '职业', rank: '阶', money: '银两', fame: '名望', learn: '学识', might: '武艺', social: '人情', looks: '容貌', body: '健康', mood: '心情', skill: '本业', age: '年龄', bond: '恩情' };

@@ -36,7 +36,7 @@
 
   /* ── 时机：弹窗来问 ── */
   const T = {
-    free: ['home', 'night', 'steward', '赎身', '攒下的银子够二十两了。那几张发黄的卖身契，就锁在主家的柜子里。'], bless: ['temple', 'dusk', 'elder', '祖荫', '祭祖那夜，香灰落成一行字。老人说，祖宗问这一家：往后想要什么？'],
+    free: ['home', 'night', 'steward', '赎身', '攒下的银子够二十两了。那几张发黄的卖身契，就锁在主家的柜子里。'], turn: ['street', 'dusk', 'elder', '岔路口', '有个旧相识来找你，说：以你现在的本事，何不换条路走走？'], bless: ['temple', 'dusk', 'elder', '祖荫', '祭祖那夜，香灰落成一行字。老人说，祖宗问这一家：往后想要什么？'],
     school: ['study', 'day', 'elder', '上学', '你趴在学堂窗外，跟着里头的声音，一个字一个字地念。'], exam: ['study', 'dusk', 'shen', '考期将近', '县里贴出了考期。你站在告示前面，看了很久。'], door: ['study', 'dusk', 'officer', '门路', '有人递来一句话：眼下有个机会，就看你愿不愿意。'],
     job: ['street', 'day', 'elder', '谋个营生', '总不能一直闲在家里。你走了半条街，打听到几处正在招人。'], rise: ['study', 'day', 'officer', '更进一步', '位子空出来了，盯着的人不止一个。你要不要去争一争？'], work: ['street', 'day', 'lord', '手头的活计', '这个月不算忙，你琢磨着做点什么。'],
     estate: ['village', 'day', 'lord', '置产', '牙人上门，摊开几张契纸：「价钱正合适，晚了可就没了。」'], kin: ['home', 'dusk', 'elder', '家里的事', '晚饭后没有人起身。老人咳了一声：有件事，该定一定了。'],
@@ -49,9 +49,9 @@
     kin: ['堂前的灯换了新芯，一家人都到齐了，等着你开口。', '年景还算平顺，你想着，该为这个家做点长久的事。'],
     school: ['你用树枝在地上写了一个字，写反了。过路的先生停下来，替你改了一笔。'], exam: ['同窗来敲窗：「考期定了，你去不去？」他已经把两个人的干粮都备好了。'],
   };
-  const NO = { school: '先在家里玩两年', exam: '这一科先不去', door: '再想想', job: '再等等看', rise: '不争，安稳就好', work: '歇一歇', estate: '银子先存着', kin: '改日再说', free: '再攒一攒' }, no = { ok: { x: '日子照旧过。', d: { mood: 2 } } };
-  const RUN = { force, job: (S, i) => L.seekJob(S, i), rise: S => L.rise(S), buy: (S, i) => L.buy(S, i), act: (S, i) => L.doAction(S, i), bless(S, i) { S.bless = S.bless || {}; S.bless[i] = (S.bless[i] || 0) + 1; if (i === 'qi') S.money += 80; L.note(S, `得祖荫：${D.BLESS[i].n}。`); return { title: D.BLESS[i].n, x: `香燃尽了，灰还立着。${D.BLESS[i].x}。`, d: L.apply(S, L.me(S), { mood: 5 }) }; } };
-  L.reg(Object.entries(T).map(([k, [a, b, c, n, x]]) => ({ id: 'of_' + k, w: 0, stage: [a, b, L_npc(c)], title: n, text: (v, c) => k === 'bless' && c.first ? '新当家的头一回祭祖。香灰落成一行字，像在问：往后想要什么？' : [x, ...(MORE[k] || [])][v.S.m % (1 + (MORE[k] || []).length)], opts: (v, c) => [...c.l.map(o => ({ t: o.t, ok: { x: '', d: {}, do: (S, p, c) => { c.res = RUN[o.k](S, o.id) || { title: '错过了', x: '等你下定决心，机会已经不在了。', d: {} }; } } })), ...(NO[k] ? [{ t: NO[k], ...no }] : [])] })));
+  const NO = { school: '先在家里玩两年', exam: '这一科先不去', door: '再想想', job: '再等等看', rise: '不争，安稳就好', turn: '老本行做熟了，不换', work: '歇一歇', estate: '银子先存着', kin: '改日再说', free: '再攒一攒' }, no = { ok: { x: '日子照旧过。', d: { mood: 2 } } };
+  const RUN = { force, job: (S, i) => L.seekJob(S, i), rise(S, i) { const p = L.me(S), q = L.promo(S), w = q && D.RISE_WAYS && D.RISE_WAYS(S, p, q), r = L.rise(S, w && i ? w.add[i] : 0); if (!r) return r; if (r.rise) r.g = L.spread(S, p, [['home', { mood: 5 }]]); else if (i === 'c') { const c = D.RISE[p.job].c; r.x = c[1]; for (const [k, v] of Object.entries(L.apply(S, p, c[2]))) r.d[k] = (r.d[k] || 0) + v; } return r; }, turn: (S, i) => L.turn(S, i), buy: (S, i) => L.buy(S, i), act: (S, i) => L.doAction(S, i), bless(S, i) { S.bless = S.bless || {}; S.bless[i] = (S.bless[i] || 0) + 1; if (i === 'qi') S.money += 80; L.note(S, `得祖荫：${D.BLESS[i].n}。`); return { title: D.BLESS[i].n, x: `香燃尽了，灰还立着。${D.BLESS[i].x}。`, d: L.apply(S, L.me(S), { mood: 5 }) }; } };
+  L.reg(Object.entries(T).map(([k, [a, b, c, n, x]]) => ({ id: 'of_' + k, w: 0, stage: [a, b, L_npc(c)], title: (v, c) => c.t || n, text: (v, c) => c.x ? c.x : k === 'bless' && c.first ? '新当家的头一回祭祖。香灰落成一行字，像在问：往后想要什么？' : [x, ...(MORE[k] || [])][v.S.m % (1 + (MORE[k] || []).length)], opts: (v, c) => [...c.l.map(o => ({ t: o.t, ok: { x: '', d: {}, do: (S, p, c) => { c.res = RUN[o.k](S, o.id) || { title: '错过了', x: '等你下定决心，机会已经不在了。', d: {} }; } } })), ...(NO[k] ? [{ t: NO[k], ...no }] : [])] })));
   function L_npc(c) { return root.Art && root.Art.NPC[c] ? c : 'elder'; }
   /** 差一点点的行当：可以硬着头皮去试，机会小，失败要受罚 */
   function hard(S, p) {
@@ -64,7 +64,7 @@
     return { title: '自取其辱', x: L.pick(S, ['当众出了丑。回来的路上，你绕了远路，怕遇见熟人。', '人家没有骂你，只是把门轻轻关上了。', '你逞强伤了身子，躺了半个月，药钱还是借的。']), d: { ...L.apply(S, p, { mood: -13, body: -7, fame: -4 }), ...(r.cost ? { money: -r.cost } : {}) } };
   }
   function chance(S, big) { // 在 as() 里调用：me 就是正在看的这个人
-    const p = L.me(S), a = L.age(S, p), f = p.f, out = (k, cd, l) => { if (S.m - (f['o_' + k] ?? -999) < cd) return false; l = l().filter(o => (o.cost || 0) <= S.money).slice(0, 3); if (!l.length) return false; f['o_' + k] = S.m; S.ev = { id: 'of_' + k, c: { l } }; return true; };
+    const p = L.me(S), a = L.age(S, p), f = p.f, out = (k, cd, l) => { if (S.m - (f['o_' + k] ?? -999) < cd) return false; l = l(); const more = l.more; l = l.filter(o => (o.cost || 0) <= S.money).slice(0, 3); l.more = more; if (!l.length) return false; f['o_' + k] = S.m; S.ev = { id: 'of_' + k, c: { l, ...(l.more || {}) } }; return true; };
     const acts = re => L.actions(S).filter(x => !x.off && re.test(x.id) && (x.cost || 0) <= S.money).map(x => ({ k: 'act', id: x.id, t: x.n, cost: x.cost || 0, p: x.p ?? null }));
     if (S.f.bonded) return big && S.money >= 20 && out('free', 6, () => [{ k: 'buy', id: 'free', t: '全家赎身，从此做良民', cost: 20 }]);
     if (p.job === 'king' || f.nun) return false;
@@ -72,7 +72,8 @@
     if (a >= 10 && !f.reg && out('exam', 16, () => acts(/^(x_reg|g_wu)$/))) return true;
     if (a >= 16 && out('door', 15, () => acts(a >= 60 ? /^g_(appoint|retire)$/ : /^g_(appoint|wait|back|rec|yin|buy|jian|li)$/))) return true;
     if (!p.job && a >= 15 && a < 58 && !f.reg && !f.retire && p.id && out('job', a < 20 ? 20 : 26, () => L.jobs(S).filter(j => !j.off).sort((x, y) => y.p + (y.g || 0) * .05 - x.p - (x.g || 0) * .05).filter((j, i, l) => i < 2 || i === 2 + S.m % Math.max(1, l.length - 2)).map(j => ({ k: 'job', id: j.id, t: `${j.n}，从${j.first}做起`, cost: j.cost || 0, p: j.p })).slice(0, 2).concat(hard(S, p)))) return true;
-    if (p.job && out('rise', 28, () => { const q = L.promo(S); return q && !q.off ? [{ k: 'rise', t: `谋「${q.r.n}」${q.r.pin ? '，' + q.r.pin : ''}`, cost: q.r.cost || 0, p: q.p }] : []; })) return true;
+    if (p.job && out('rise', 28, () => { const q = L.promo(S), w = q && !q.off && D.RISE_WAYS && D.RISE_WAYS(S, p, q); if (w) { w.l.more = { t: w.title, x: w.text }; return w.l; } return q && !q.off ? [{ k: 'rise', t: `谋「${q.r.n}」${q.r.pin ? '，' + q.r.pin : ''}`, cost: q.r.cost || 0, p: q.p }] : []; })) return true;
+    if (p.job && L.turns && L.rnd(S) < .06 && out('turn', 90, () => L.turns(S, p).filter(x => x.ok).map(x => ({ k: 'turn', id: x.i, t: `${x.t}（${D.TRACKS[x.to].ranks[x.at - 1].n}）`, cost: x.cost })))) return true;
     if (p.job && L.rnd(S) < .05 && out('work', 24, () => acts(/^t_/).sort(() => 0).slice(S.m % 2))) return true;
     if (big && a >= 16) {
       if (S.money > 45 && out('estate', 32, () => { const e = L.estate(S), l = []; if (S.money > e.land * 1.3) l.push({ k: 'buy', id: 'land', t: '买田十亩', cost: e.land }); if (S.money > e.shop * 1.3) l.push({ k: 'buy', id: 'shop', t: '开一间铺', cost: e.shop }); if (e.house && S.money > e.house.cost * 1.3) l.push({ k: 'buy', id: 'house', t: `换${e.house.n}`, cost: e.house.cost }); return l; })) return true;
@@ -90,7 +91,7 @@
   }
 
   /* ── 生病：先是小病，拖成大病，大病会死人 ── */
-  const SICK = a => a < 10 ? ['痘疹', '惊风', '痢疾'] : a < 50 ? ['风寒', '伤寒', '疟疾', '咳疾'] : ['风寒', '心疾', '咳血', '中风'], dr = S => L.living(S).some(q => q.job === 'medic' && !q.out) ? .14 : 0, cl = v => Math.max(.05, Math.min(.95, v)), well = (S, p) => { delete p.ill; };
+  const SICK = a => a < 10 ? ['痘疹', '惊风', '痢疾'] : a < 50 ? ['风寒', '伤寒', '疟疾', '咳疾'] : ['风寒', '心疾', '咳血', '中风'], dr = S => L.living(S).some(q => q.job === 'medic' && !q.out) ? .08 + (L.mod(S, 'heal') - 1) : 0, cl = v => Math.max(.05, Math.min(.95, v)), well = (S, p) => { delete p.ill; };
   L.reg([
     { id: 'au_ill', w: 0, stage: ['home', 'ill', 'elder'], title: v => v.p.ill ? `染了${v.p.ill.n}` : '病了', text: v => [`你夜里发起热来，盖了三床被子还说冷。大夫把过脉，说是${v.p.ill?.n}。`, `你端着碗，手忽然一软，碗碎了。大夫来看过，说是${v.p.ill?.n}，拖不得。`, `你已经两天没下床。屋里一股药味，大夫写了个方子：${v.p.ill?.n}。`][v.S.m % 3], opts: [
       { t: '请城里最好的大夫', cost: s => Math.max(8, Math.round(s.S.money * .07)), p: s => cl(.8 + dr(s.S) + s.p.body / 500), ok: { x: '七天后，屋里有了要粥喝的声音。', d: { body: 3, mood: 5 }, do: well }, no: { x: '药吃了一筐，病没有退。大夫摇摇头，把诊金退了一半。', d: { body: -10, mood: -6 }, do: worse } },
@@ -162,12 +163,19 @@
     if (S.m >= (S.blessAt ?? (S.blessAt = S.m + 30)) && !S.f.bonded) { const l = Object.keys(D.BLESS).filter(k => (lv[k] || 0) < D.BLESS[k].max), c = []; while (c.length < 3 && l.length) c.push(l.splice(Math.floor(L.rnd(S) * l.length), 1)[0]); const first = S.blessAt === S.heirAt; S.blessAt = S.m + 84; if (c.length) { S.ev = { id: 'of_bless', c: { first, l: c.map(k => ({ k: 'bless', id: k, t: `${D.BLESS[k].n}：${D.BLESS[k].x}` })) } }; return lines; } }
     const kin = home(S).filter(p => L.age(S, p) >= 5), one = q => { as(S, q, () => { if (S.phase === 'play' && !S.ev) L.draw(S); }); if (S.ev && !S.ev.who && q.id !== S.me) S.ev.who = q.id; return !!S.ev; };
     for (const q of kin) if (q.que && q.que.some(e => !e.at || e.at <= S.m)) if (one(q)) return lines; // 早先埋下的后续
-    if (L.rnd(S) < .6) { const all = [L.me(S), ...kin.map(q => [L.rnd(S), q]).sort((x, y) => x[0] - y[0]).map(x => x[1])]; for (const q of all) { const big = q.id === S.me; if (as(S, q, () => chance(S, big))) { if (q.id !== S.me) S.ev.who = q.id; return lines; } } }
+    if (L.calm(S)) return lines;
+    // 按需要排：该成家的先说亲，再是各行的职业事件，再是一家人的事，再是时机，最后才是闲事
+    const me = L.me(S), ask = id => { L.draw(S, e => e.id === id); return !!S.ev; };
+    if (!me.sp && L.age(S, me) >= 17 && L.age(S, me) <= 48 && L.rnd(S) < .3 && ask('f_match')) return lines;
+    if (kin.some(q => (q.fa === me.id || q.mo === me.id) && !q.sp && !q.f.nowed && L.age(S, q) >= 17) && L.rnd(S) < .07 && ask('k_wed')) return lines;
+    if (D.CLANLIFE && S.m - (S.f.famAt ?? -99) > 14 && L.rnd(S) < .16) { S.f.famAt = S.m; L.draw(S, e => D.CLANLIFE.includes(e.id)); if (S.ev) return lines; }
+    const busy = [L.me(S), ...kin].filter(q => q.job && S.m - (q.f.jobAt ?? -99) > (q.id === S.me ? 9 : 30)); if (busy.length && L.rnd(S) < .35) { const q = L.rnd(S) < .6 && busy[0].id === S.me ? busy[0] : L.pick(S, busy); q.f.jobAt = S.m; as(S, q, () => L.draw(S, e => e.job && [].concat(e.job).includes(q.job))); if (S.ev) { if (q.id !== S.me) S.ev.who = q.id; return lines; } }
+    if (L.rnd(S) < .75) { const all = [L.me(S), ...kin.map(q => [L.rnd(S), q]).sort((x, y) => x[0] - y[0]).map(x => x[1])]; for (const q of all) { const big = q.id === S.me; if (as(S, q, () => chance(S, big))) { if (q.id !== S.me) S.ev.who = q.id; return lines; } } }
     const q = kin.length && L.rnd(S) < .85 ? L.pick(S, kin) : L.me(S); one(q); return lines;
   }
   function current(S) {
     const q = star(S); if (!S.ev) return null; const l = S.ev.c && S.ev.c.l, own = /^of_/.test(S.ev.id), e = as(S, q, () => O.current(S)); if (!e) return e;
-    as(S, q, () => { const v = L.view(S), val = x => typeof x === 'function' ? x(v, S.ev.c) : x, raw = val(L.EVS[S.ev.id].opts); for (const o of e.opts) { const r = raw[o.i], up = [], down = [], eat = d => { for (const k in d || {}) { let n; try { n = val(d[k]); } catch { n = 0; } if (n && L.STAT[k]) (n > 0 ? up : down).includes(k) || (n > 0 ? up : down).push(k); } }; eat(r.ok && r.ok.d); eat(r.no && r.no.d); o.up = up; o.down = down; if (r.req) o.force = v.p[r.req[0]] < r.req[1]; } });
+    as(S, q, () => { const v = L.view(S), val = x => typeof x === 'function' ? x(v, S.ev.c) : x, raw = val(L.EVS[S.ev.id].opts); for (const o of e.opts) { const r = raw[o.i], up = [], down = [], eat = d => { for (const k in d || {}) { let n; try { n = val(d[k]); } catch { n = 0; } if (n && L.STAT[k]) (n > 0 ? up : down).includes(k) || (n > 0 ? up : down).push(k); } }; eat(r.ok && r.ok.d); eat(r.no && r.no.d); o.up = up; o.down = down; o.g = [...((r.ok && r.ok.g) || []).map(x => [...x, 1]), ...((r.no && r.no.g) || []).map(x => [...x, 0])].map(([k, d]) => ({ n: L.SCOPE[k][0], up: Object.keys(d).filter(a => d[a] > 0), down: Object.keys(d).filter(a => d[a] < 0) })); if (r.req) o.force = v.p[r.req[0]] < r.req[1]; } });
     if (q) { e.title = third(e.title, q); e.text = third(e.text, q); e.who = q.id; e.opts.forEach(o => { o.t = third(o.t, q); }); }
     if (own) e.opts.forEach(o => { const x = l[o.i]; if (x) { o.cost = x.cost || 0; o.p = x.p ?? null; o.force = !!x.force; o.off = o.cost > S.money; } }); return e;
   }

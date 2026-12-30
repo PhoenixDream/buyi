@@ -332,3 +332,11 @@ dialog::backdrop { background: #061416d0; }
 .home:not(.run) .time { background: linear-gradient(#f3d58c, #d9a94e); border-color: #fff0c4; color: #4a1a12; } .home:not(.run) .time small { color: #7d211e; } .home:not(.run) .pp { background: var(--red); border-color: #fff3d6; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .duo .btn { width: 100%; }
 .duo .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding-inline: 4px; } .duo .btn small { width: auto; max-width: none; white-space: nowrap; text-align: center; letter-spacing: 0; font-size: 12.5px; }
+/* 族谱头像下的两道细条：上健康，下心情 */
+.vit { display: grid; gap: 2px; width: 46px; margin-top: 3px; } .vit i { height: 4px; border-radius: 2px; background: linear-gradient(90deg, #d5503f var(--v), #cbbd98 var(--v)); } .vit i + i { background: linear-gradient(90deg, #d79a2b var(--v), #cbbd98 var(--v)); } .vit .low { box-shadow: 0 0 0 1px #a5231f; } .node b { margin-top: 1px; }
+.nth { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 9px; background: #a5312a; color: #ffe9b8; font: 700 13px/1.6 var(--sans); } .rung .no { flex: none; width: 30px; height: 30px; margin-right: 9px; border-radius: 50%; background: #0b2123; border: 1.5px solid var(--gold); color: var(--gold-2); font: 700 15px/27px var(--sans); text-align: center; } .rung { display: flex; align-items: center; } .rung > div { flex: 1; } .rung.past { opacity: .72; } .rung em { text-align: right; }
+.chips.many { align-items: center; } .chips.many b { font: 700 14px var(--serif); color: #7d211e; } .mv .all { color: #9fe0d2; font-weight: 700; }
+.three3.four { grid-template-columns: repeat(4, 1fr); gap: 7px; } .four .btn { padding-inline: 2px; }
+.slim { align-items: center; } .slim .sub { margin: 0; } .miles .meter { display: block; margin-top: 4px; } .miles small { display: block; } .mile { text-align: center; margin: 0 0 6px; } .hint-mile { display: block; margin-top: 6px; font: 600 13px/1.4 var(--sans); color: #8a5a17; }
+.row.miles { height: auto; min-height: 76px; padding-block: 6px; } .miles .no { flex: none; } .slim .btn { padding-block: 4px; }
+@media (max-height: 640px) and (max-width: 599px) { .slim .btn { padding-block: 0; min-height: 34px; } .slim .btn small { display: none; } .vows { gap: 5px; } }

@@ -86,18 +86,25 @@
   }
 
   /* 选项底下标出可能增减的属性 */
+  /** 牵动多人时，按范围列出：全家 5 人 心情 +4 */
+  const groups = g => (g || []).map(x => `<div class="chips many"><b>${x.n} ${x.c} 人</b>${Object.entries(x.d).map(([k, v]) => `<span class="chip${v < 0 ? ' bad' : ''}">${icon(k)}${L.STAT[k]} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('')}</div>`).join('');
+  const reach = o => (o.g || []).slice(0, 2).map(x => `<span class="mv"><i class="all">${x.n}</i>${x.up.map(k => `<i class="u">${L.STAT[k]}↑</i>`).join('')}${x.down.map(k => `<i class="d">${L.STAT[k]}↓</i>`).join('')}</span>`).join('');
+  const nth = p => p.job && p.job !== 'king' ? `第 ${p.rank} 职 / 共 ${D.TRACKS[p.job].ranks.length} 职` : '', net = r => { const n = (r.pay - r.live) / 12; return n < 9.95 ? n.toFixed(1) : String(Math.round(n)); };
   const moves = o => { const up = o.up || [], dn = o.down || [], l = [...up.filter(k => !dn.includes(k)).map(k => [k, 1]), ...dn.filter(k => !up.includes(k)).map(k => [k, 0]), ...up.filter(k => dn.includes(k)).map(k => [k, 2])].slice(0, 5); return l.length ? `<span class="mv">${l.map(([k, u]) => `<i class="${'dub'[u]}" title="${L.STAT[k]}${['可能减少', '可能增加', '看成败'][u]}">${L.STAT[k]}${'↓↑±'[u]}</i>`).join('')}</span>` : ''; };
 
   /* ── 主画面 ── */
   function toast() { if ($('.settle')) return; const l = L.newFeats && S ? L.newFeats(S) : []; if (!l.length) return; const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.innerHTML = l.slice(0, 2).map(f => `<b>成就</b> ${f.n}<small>${f.x}</small>`).join(''); app.append(e); setTimeout(() => e.remove(), 3200); }
   function render() { draw(); toast(); }
+  const milestone = c => frame(c.stage, faceOf(c), `里程碑 · ${esc(c.title)}`, `<p class="mile"><b class="nth">${c.sub}</b></p>` + text(c.x) + chips(c.d) + groups(c.g) + `<div class="chips many">${c.fame ? `<b>家声</b><span class="chip">+${c.fame}</span>` : ''}<b>从此</b><span class="chip">${c.mod}</span></div>`, btn('data-do="next"', '收下', '', 'main go'));
   function draw() {
     if (!S) return cover();
     save(); if ($('.fete')) { $('.fete').remove(); particles(null); shown.bits = null; }
-    if (card) return card.rise ? fete(card) : frame(card.stage, faceOf(card), esc(card.title), text(card.x) + chips(card.d), btn('data-do="next"', '继续', '', 'main go'));
+    if (!card && S.phase === 'play' && !S.ev && L.mileCard) card = L.mileCard(S);
+    if (card && card.mile) return milestone(card);
+    if (card) return card.rise ? fete(card) : frame(card.stage, faceOf(card), esc(card.title), text(card.x) + chips(card.d) + groups(card.g), btn('data-do="next"', '继续', '', 'main go'));
     if (S.phase !== 'play') return over(); if (S.due === 1 && L.report && !S.ev) return settle();
     const e = L.current(S);
-    if (e) return frame(e.stage, 'calm', esc(e.title), text(e.text), e.opts.map(o => btn(`data-opt="${o.i}"`, esc(o.t), [o.cost && `花 ${o.cost} 两`, o.off ? '银两不够' : o.p !== null && odds(o.p), o.end && '此生归宿'].filter(Boolean).join(' · ') + moves(o), o.force ? 'force' : '', o.off)).join(''));
+    if (e) return frame(e.stage, 'calm', esc(e.title), text(e.text) + (m => m ? `<span class="hint-mile">里程碑「${m.title}」 ${m.now} / ${m.goal}</span>` : '')(L.mileOf && L.mileOf(S, e.id || S.ev.id)), e.opts.map(o => btn(`data-opt="${o.i}"`, esc(o.t), [o.cost && `花 ${o.cost} 两`, o.off ? '银两不够' : o.p !== null && odds(o.p), o.end && '此生归宿'].filter(Boolean).join(' · ') + moves(o) + reach(o), o.force ? 'force' : '', o.off)).join(''));
     if (view) return VIEWS[view.n]();
     home();
   }
@@ -112,7 +119,7 @@
   }
 
   /* ── 首页：一张会自己往前走的族谱 ── */
-  const PACE = [0, 1800, 900, 400]; let clock = { on: false, sp: 1 }, cam = null, tick = 0, drag = null, paid = false;
+  const PACE = [0, 7000, 3000, 1000]; let clock = { on: false, sp: 1 }, cam = null, tick = 0, drag = null, paid = false;
   const NW = 80, NH = 132;
   /** 排族谱：夫妻并排，子女在下；父母都不在了，就往上找最近的在世长辈 */
   function lay() {
@@ -152,10 +159,10 @@
   function grow() {
     const t = lay(), w = $('.world'), f = L.flow(S), sig = JSON.stringify([S.me, t.nodes.map(([p, x, y]) => [p.id, x, y, p.job, p.rank, L.age(S, p) < 3 ? 0 : L.age(S, p) < 13 ? 1 : 2 + Math.floor(L.age(S, p) / 4), p.out, !!p.ill, p.gene && 1, p.body < 30 && Math.round(p.body)])]), old = shown.tree;
     if (old !== sig) {
-      w.innerHTML = `<svg class="twig" width="${t.w}" height="${t.h}"><path d="${t.lines.join('')}"/></svg>` + t.nodes.map(([p, x, y]) => `<button class="node ${p.g}${p.id === S.me ? ' self' : ''}${p.out ? ' away' : ''}" ${p.id === S.me ? 'data-view="me"' : `data-kin="${p.id}" data-tree="1"`} data-id="${p.id}" style="left:${x}px;top:${y}px">${p.body < 30 ? `<s class="weak" title="健康 ${Math.round(p.body)}，耗尽就会去世">体弱 ${Math.max(1, Math.round(p.body))}</s>` : ''}<span class="orb">${bust(p, p.ill ? 'sad' : undefined)}</span><i class="yr"></i>${p.ill ? '<i class="ill">病</i>' : ''}<b>${esc(p.n)}</b><em></em></button>`).join('') + t.pairs.map(([a, b, x, y]) => `<span class="love" data-pair="${a.id},${b.id}" style="left:${x}px;top:${y + 34}px"></span>`).join('');
+      w.innerHTML = `<svg class="twig" width="${t.w}" height="${t.h}"><path d="${t.lines.join('')}"/></svg>` + t.nodes.map(([p, x, y]) => `<button class="node ${p.g}${p.id === S.me ? ' self' : ''}${p.out ? ' away' : ''}" ${p.id === S.me ? 'data-view="me"' : `data-kin="${p.id}" data-tree="1"`} data-id="${p.id}" style="left:${x}px;top:${y}px">${p.body < 30 ? `<s class="weak" title="健康 ${Math.round(p.body)}，耗尽就会去世">体弱 ${Math.max(1, Math.round(p.body))}</s>` : ''}<span class="orb">${bust(p, p.ill ? 'sad' : undefined)}</span><i class="yr"></i>${p.ill ? '<i class="ill">病</i>' : ''}<span class="vit"><i title="健康"></i><i title="心情"></i></span><b>${esc(p.n)}</b><em></em></button>`).join('') + t.pairs.map(([a, b, x, y]) => `<span class="love" data-pair="${a.id},${b.id}" style="left:${x}px;top:${y + 34}px"></span>`).join('');
       shown.tree = sig; if (!cam || cam.me !== S.me || cam.vw !== innerWidth) aim(t); else move();
     }
-    for (const n of w.querySelectorAll('.node')) { const p = S.ppl[n.dataset.id], v = f[p.id], e = n.querySelector('em'); n.querySelector('.yr').textContent = L.age(S, p); e.textContent = p.out ? '在外' : inch(v) + '/月'; e.className = !p.out && v < 0 ? 'minus' : ''; if (paid && !p.out && v > .05) n.insertAdjacentHTML('beforeend', `<u class="fly">+${v.toFixed(1)}</u>`); n.querySelectorAll('.fly').forEach((u, i, l) => i < l.length - 1 && u.remove()); n.setAttribute('aria-label', `${p.n}，${L.call(S, p)}，${L.age(S, p)}岁`); }
+    for (const n of w.querySelectorAll('.node')) { const p = S.ppl[n.dataset.id], v = f[p.id], e = n.querySelector('em'); n.querySelector('.yr').textContent = L.age(S, p); n.querySelectorAll('.vit i').forEach((b, i) => { const x = Math.round(p[i ? 'mood' : 'body']); b.style.setProperty('--v', x + '%'); b.classList.toggle('low', x < 30); }); e.textContent = p.out ? '在外' : inch(v) + '/月'; e.className = !p.out && v < 0 ? 'minus' : ''; if (paid && !p.out && v > .05) n.insertAdjacentHTML('beforeend', `<u class="fly">+${v.toFixed(1)}</u>`); n.querySelectorAll('.fly').forEach((u, i, l) => i < l.length - 1 && u.remove()); n.setAttribute('aria-label', `${p.n}，${L.call(S, p)}，${L.age(S, p)}岁，健康${Math.round(p.body)}，心情${Math.round(p.mood)}`); }
     for (const h of w.querySelectorAll('.love')) { const [a, b] = h.dataset.pair.split(',').map(i => S.ppl[i]), v = Math.round(a.id === S.me ? a.bond : b.id === S.me ? b.bond : (a.bond + b.bond) / 2); h.textContent = v; h.classList.toggle('cold', v < 30); }
   }
   const box = () => $('.tree').getBoundingClientRect();
@@ -187,8 +194,17 @@
   const VIEWS = {
     job() {
       const p = L.me(S), t = p.job && D.TRACKS[p.job], r = L.rankOf(p), q = L.promo(S), l = L.actions(S).filter(a => !HOMEG.includes(a.group)), n = per(60, wide() ? 330 : 408), { part, pages } = cut(l, Math.min(n, 8));
-      const top = `<section class="card">${t ? `<h3>${t.n} · ${r.n}${r.pin ? `<i>${r.pin}</i>` : ''}</h3><p>一年约入 ${r.pay} 两 · 名望上限 ${Math.min(100, r.g * 9)} · 本业 ${Math.round(p.skill)}</p>${study(p)}<div class="ladder">${ladder(t, p.rank)}</div>` : `<h3>${L.title(S, p)}</h3><p>没有固定的营生。下面能做什么，看你自己。</p>${study(p)}`}</section>`;
-      page('前程', klass() && '阶层 · ' + klass(), top + (q ? row('data-do="rise"', `谋「${q.r.n}」`, q.off || `品阶更高，一年约入 ${q.r.pay} 两`.replace('品阶更高，', q.r.pin ? q.r.pin + '，' : ''), q.off ? '' : [q.r.cost && q.r.cost + ' 两', odds(q.p)].filter(Boolean).join(' · '), q.off, 'hot') : '') + part.map(actRow).join(''), pager(pages) + `<div class="three3">${btn('data-view="act"', '活动', '', 'go')}${btn('data-do="jobs"', p.job ? '换行' : '营生', '', 'go')}${btn('data-do="quit"', '辞差', '', 'go', !p.job || ['harem', 'king'].includes(p.job))}</div>`);
+      const top = `<section class="card">${t ? `<h3>${t.n} · ${r.n}${r.pin ? `<i>${r.pin}</i>` : ''}</h3><p><b class="nth">${nth(p)}</b>每月净得 ${net(r)} 两 · 名望上限 ${Math.min(100, r.g * 9)}</p>${L.perkText && L.perkText(p.job, p.rank) ? `<p>${L.perkText(p.job, p.rank)}</p>` : ''}${study(p)}<div class="ladder">${ladder(t, p.rank)}</div>` : `<h3>${L.title(S, p)}</h3><p>没有固定的营生。下面能做什么，看你自己。</p>${study(p)}`}</section>`;
+      page('前程', klass() && '阶层 · ' + klass(), top + (q ? row('data-do="rise"', `谋「${q.r.n}」`, q.off || `品阶更高，第 ${p.rank + 1} 职，每月净得 ${net(q.r)} 两`.replace('品阶更高，', q.r.pin ? q.r.pin + '，' : ''), q.off ? '' : [q.r.cost && q.r.cost + ' 两', odds(q.p)].filter(Boolean).join(' · '), q.off, 'hot') : '') + part.map(actRow).join(''), pager(pages) + `<div class="three3 four">${btn('data-view="act"', '活动', '', 'go')}${btn('data-view="road"', '路线', '', 'go')}${btn('data-do="jobs"', p.job ? '换行' : '营生', '', 'go')}${btn('data-do="quit"', '辞差', '', 'go', !p.job || ['harem', 'king'].includes(p.job))}</div>`);
+    },
+    miles() { // 里程碑：每条线显示下一档的进度和奖励
+      const l = L.miles(S), cols = innerWidth >= 600 ? 2 : 1, { part, pages } = cut(l, per(84, 150, cols));
+      page('里程碑', `已解锁 ${l.reduce((n, m) => n + m.at, 0)} / ${l.reduce((n, m) => n + m.of, 0)}`, `<div class="cols${cols}">${part.map(m => `<div class="row still rung miles${m.max ? ' past' : ''}"><i class="no">${m.at}</i><div><b>${m.n}<i>${m.max ? '全部解锁' : '下一档「' + m.title + '」'}</i></b><small>${m.max ? m.x : m.gain}</small><small>${m.max ? '' : '长期：' + m.mod}</small><span class="meter"><i style="width:${m.pct}%"></i></span></div><em>${m.max ? '已满' : `${m.now}<br>/ ${m.goal}`}</em></div>`).join('')}</div>`, pager(pages));
+    },
+    road() { // 职业路线：一行一页，标出第几职、月入、好处、门槛
+      const p = L.me(S), ids = Object.keys(D.TRACKS).filter(k => k !== 'king' && (!D.TRACKS[k].hidden || k === p.job)); if (view.job === undefined) view.job = Math.max(0, ids.indexOf(p.job)); view.job = (view.job + ids.length) % ids.length;
+      const id = ids[view.job], t = D.TRACKS[id], cur = p.job === id ? p.rank : 0, cols = innerWidth >= 600 ? 2 : 1, { part, pages } = cut(t.ranks.map((r, i) => [r, i + 1]), per(64, innerHeight < 480 ? 176 : 300, cols)), to = (D.TURN || {})[id] || [];
+      page(t.n, `共 ${t.ranks.length} 职 · ${t.who === 'm' ? '限男子' : t.who === 'f' ? '限女子' : '男女皆可'}`, `<div class="duo">${btn('data-road="-1"', '上一行', '', 'go')}${btn('data-road="1"', '下一行', '', 'go')}</div><p class="bag">${L.perkText && D.PERK[id] ? `每升一职，${L.perkText(id, 1)}` : t.x || ''}</p><div class="cols${cols}">${part.map(([r, i]) => `<div class="row still rung${i === cur ? ' hot' : cur && i < cur ? ' past' : ''}"><i class="no">${i}</i><div><b>${r.n}${r.pin ? `<i>${r.pin}</i>` : ''}${i === cur ? '<i>现任</i>' : ''}</b><small>${Object.entries(r.need).map(([k, v]) => k === 'gong' ? '须有功名' : `${k === 'money' ? '存银' : L.STAT[k]} ${v}`).join(' · ') || '考绩出众'}</small></div><em>${net(r)} 两/月${r.cost ? `<br>花 ${r.cost} 两` : ''}</em></div>`).join('')}</div>${to.map(x => `<p class="bag">岔路：做到第 ${x[0]} 职，可转${D.TRACKS[x[1]].n}第 ${x[2]} 职「${D.TRACKS[x[1]].ranks[x[2] - 1].n}」</p>`).join('')}`, pager(pages));
     },
     jobs() {
       const l = L.jobs(S).sort((a, b) => !!a.off - !!b.off), cols = innerWidth >= 600 ? 2 : 1, { part, pages } = cut(l, per(68, 190, cols));
@@ -204,8 +220,8 @@
         <div class="cols${cols} folks">${part.map(p => `<button class="folk" data-kin="${p.id}">${p.body < 30 ? `<s class="weak" title="健康 ${Math.round(p.body)}，耗尽就会去世">体弱 ${Math.max(1, Math.round(p.body))}</s>` : ''}<span class="orb ${p.g}">${bust(p, p.ill ? 'sad' : undefined)}<i>${L.age(S, p)}</i></span><div><b>${esc(p.n)}<small>${p.id === S.me ? '当家' : L.call(S, p)} · ${L.title(S, p)}${p.ill ? ' · 病中' : ''}${p.out ? ' · 在外' : ''}</small></b><div class="five">${five.map(k => `<span title="${L.STAT[k]}">${icon(k)}${Math.round(p[k])}</span>`).join('')}</div></div></button>`).join('')}</div>`, pager(pages));
     },
     vows() {
-      const vs = L.vows ? L.vows(S) : [], fs = L.feats ? L.feats() : [], tm = L.term && L.term(S), got = fs.filter(f => f.got), cols = innerWidth >= 600 ? 2 : 1, list = fs.slice().sort((a, b) => !!b.got - !!a.got), { part, pages } = cut(list, per(58, innerHeight < 480 ? 170 : innerWidth >= 600 ? 460 : 412, cols));
-      page('家族志愿', tm ? (tm.over ? '无尽经营' : `还有 ${Math.floor(tm.left / 12)} 年 ${tm.left % 12} 个月`) : '', `<div class="vows">${vs.map(v => `<div class="vow${v.done ? ' ok' : ''}"><b>${v.n}</b><small>${v.x}</small><span class="meter"><i style="width:${Math.min(100, v.now / v.max * 100)}%"></i></span><em>${v.done ? '已成' : `${num(v.now)} / ${num(v.max)}`}</em></div>`).join('')}</div><h3 class="sub">成就 ${got.length} / ${fs.length}</h3><div class="cols${cols}">${part.map(f => `<div class="row still feat${f.got ? '' : ' no'}"><div><b>${f.got || !f.hide ? f.n : '？？？'}</b><small>${f.got || !f.hide ? f.x : '做到了才知道'}</small></div><em>${f.got ? '达成' : f.cat}</em></div>`).join('')}</div>`, pager(pages));
+      const vs = L.vows ? L.vows(S) : [], fs = L.feats ? L.feats() : [], tm = L.term && L.term(S), got = fs.filter(f => f.got), cols = innerWidth >= 600 ? 2 : 1, list = fs.slice().sort((a, b) => !!b.got - !!a.got), { part, pages } = cut(list, per(58, innerHeight < 480 ? 170 : innerWidth >= 600 ? 484 : 440, cols));
+      page('家族志愿', tm ? (tm.over ? '无尽经营' : `还有 ${Math.floor(tm.left / 12)} 年 ${tm.left % 12} 个月`) : '', `<div class="vows">${vs.map(v => `<div class="vow${v.done ? ' ok' : ''}"><b>${v.n}</b><small>${v.x}</small><span class="meter"><i style="width:${Math.min(100, v.now / v.max * 100)}%"></i></span><em>${v.done ? '已成' : `${num(v.now)} / ${num(v.max)}`}</em></div>`).join('')}</div><div class="duo slim"><h3 class="sub">成就 ${got.length} / ${fs.length}</h3>${L.miles ? btn('data-view="miles"', '里程碑', `${L.miles(S).reduce((n, m) => n + m.at, 0)} / ${L.miles(S).reduce((n, m) => n + m.of, 0)}`, 'go') : ''}</div><div class="cols${cols}">${part.map(f => `<div class="row still feat${f.got ? '' : ' no'}"><div><b>${f.got || !f.hide ? f.n : '？？？'}</b><small>${f.got || !f.hide ? f.x : '做到了才知道'}</small></div><em>${f.got ? '达成' : f.cat}</em></div>`).join('')}</div>`, pager(pages));
     },
     luck() { // 二回目：用福泽换继承，世道越难，福泽越厚
       const ps = L.perks(), ws = L.worlds(), have = L.luck(), n = ng.perks, used = L.perkCost(n), cols = innerWidth >= 600 ? 2 : 1, { part, pages } = cut(ps, per(68, innerHeight < 480 ? 200 : innerWidth >= 600 ? 380 : 340, cols));
@@ -217,7 +233,7 @@
     },
     one() {
       const p = S.ppl[view.id]; if (!p || p.dead) { view = { n: 'kin' }; return VIEWS.kin(); } const a = L.age(S, p), c = L.call(S, p), kid = a >= 4 && a < 16 && /[儿女孙]/.test(c), tags = (p.tags || []).join('、');
-      page(esc(p.n), `${c} · ${a}岁`, `<section class="card face2"><div class="pic">${pic(p)}</div><div><h3>${L.title(S, p)}</h3><p>${[p.sp && S.ppl[p.sp] && !S.ppl[p.sp].dead && p.sp !== S.me ? `配偶 ${esc(S.ppl[p.sp].n)}` : '', L.kids(S, p).length && p.id !== S.me ? `子女 ${L.kids(S, p).length} 人` : '', tags].filter(Boolean).join(' · ') || '与你同住一个屋檐下'}</p><p>与你的情分 ${Math.round(p.id === L.me(S).sp ? L.me(S).bond : p.bond)}${p.ill ? `　<b class="sick">正患${p.ill.n}</b>` : ''}</p><p>资质　${gifts(p)}</p></div></section>
+      page(esc(p.n), `${c} · ${a}岁`, `<section class="card face2"><div class="pic">${pic(p)}</div><div><h3>${L.title(S, p)}</h3>${nth(p) ? `<p><b class="nth">${nth(p)}</b></p>` : ''}<p>${[p.sp && S.ppl[p.sp] && !S.ppl[p.sp].dead && p.sp !== S.me ? `配偶 ${esc(S.ppl[p.sp].n)}` : '', L.kids(S, p).length && p.id !== S.me ? `子女 ${L.kids(S, p).length} 人` : '', tags].filter(Boolean).join(' · ') || '与你同住一个屋檐下'}</p><p>与你的情分 ${Math.round(p.id === L.me(S).sp ? L.me(S).bond : p.bond)}${p.ill ? `　<b class="sick">正患${p.ill.n}</b>` : ''}</p><p>资质　${gifts(p)}</p></div></section>
         <div class="nums">${L.KEYS.map(k => `<div class="cell"><small>${L.STAT[k]}</small>${bar(p, k)}</div>`).join('')}</div>${kid ? `<div class="left">平日里让孩子</div><div class="plans">${Object.entries(L.PLAN).map(([k, n]) => `<button data-plan="${k}" class="${p.plan === k ? 'on' : ''}" aria-pressed="${p.plan === k}">${n}</button>`).join('')}</div>` : ''}
         <div class="cols2">${L.talks(S, p.id).map(t => btn(`data-talk="${t.id}"`, t.n, t.cost ? t.cost + ' 两' : '', '', t.off)).join('')}</div>`, `<div class="left">本月精力 ${L.energy(S)} / 2</div>`);
     },
@@ -290,7 +306,7 @@
   let ng = null;
   const DO = {
     endless() { S.due = 0; save(); app.innerHTML = ''; render(); }, luck() { const w = L.worlds().filter(x => x.open); ng = { perks: {}, world: (w[1] || w[0]).id, from: S && S.lives ? { sur: S.sur } : null }; view = { n: 'luck' }; if (!$('.stage') && !$('.home')) app.innerHTML = '<div class="home"></div>'; VIEWS.luck(); }, ngmake() { S = null; view = null; form = null; make(); },
-    next() { card = null; render(); }, play() { clock.on = !clock.on; home(); beat(); }, speed() { clock.sp = clock.sp % 3 + 1; home(); beat(); }, back() { quitting = false; if (view && view.n === 'luck') { view = null; app.innerHTML = ''; return render(); } view = view && view.n === 'one' && !view.home ? { n: 'kin', p: view.back } : view && view.n === 'jobs' ? { n: 'job' } : null; $('.view')?.remove(); render(); }, prev() { view.p--; VIEWS[view.n](); }, more() { view.p++; VIEWS[view.n](); },
+    next() { card = null; render(); }, play() { clock.on = !clock.on; home(); beat(); }, speed() { clock.sp = clock.sp % 3 + 1; home(); beat(); }, back() { quitting = false; if (view && view.n === 'luck') { view = null; app.innerHTML = ''; return render(); } view = view && view.n === 'one' && !view.home ? { n: 'kin', p: view.back } : view && ['jobs', 'road'].includes(view.n) ? { n: 'job' } : view && view.n === 'miles' ? { n: 'vows' } : null; $('.view')?.remove(); render(); }, prev() { view.p--; VIEWS[view.n](); }, more() { view.p++; VIEWS[view.n](); },
     rise() { done(L.rise(S)); }, jobs() { view = { n: 'jobs' }; VIEWS.jobs(); }, quit() { done(L.quit(S)); }, make, bet() { DO.begin(1); }, begin(bet) { keep(); const o = { ...form, bet: bet === 1, seed: Math.floor(Math.random() * 2 ** 31) }; S = ng && L.createNG ? L.createNG(o, ng) : L.create(o); if (!S) { DO.luck(); return; } ng = null; const up = L.GOOD[S.o], low = L.LOW[S.o]; feed = [...(up ? [`手气真好，投到了${up.n}！家大业大，往后开销也大。`] : low ? [`手气不好，投到了${low.n}。好在邻里帮衬，头几年花销省四成，孩子们资质也更好。`] : o.bet ? [`不好不坏，投到了${L.born(S.o).n}家。`] : []), `你睁开眼，成了${form.sur}家十六岁的孩子，叫${form.sur}${form.name}。`, L.born(S.o).x]; card = null; view = null; cam = null; clock.on = true; app.innerHTML = ''; render(); beat(); },
     dice() { keep(); form.sur = any(L.SUR); form.name = any(L.GIVEN[form.g]); make(); }, hall() { hall = null; showHall(); }, hprev() { hall.p--; showHall(); }, hmore() { hall.p++; showHall(); }, hback() { hall = null; app.innerHTML = ''; render(); },
     heir() { view = { n: 'heir' }; over(); }, me() { view = { n: 'me' }; VIEWS.me(); }, finish() { L.over(S); view = null; $('.view')?.remove(); render(); }, again() { store.del(SAVE); S = card = view = null; feed = []; form = null; ng = null; cover(); }, giveup() { if (quitting) { quitting = false; DO.again(); } else { quitting = true; VIEWS.me(); } },
@@ -300,7 +316,7 @@
     const b = ev.target.closest('button'); if (!b || b.disabled || (drag && b.closest('.tree'))) return; const d = b.dataset;
     if (d.do) DO[d.do](b); else if (d.opt) done(L.choose(S, +d.opt)); else if (d.view) { view = { n: d.view }; VIEWS[d.view](); }
     else if (d.job) done(L.seekJob(S, d.job)); else if (d.act) done(L.doAct(S, d.act)); else if (d.go) done(L.doAction(S, d.go)); else if (d.buy) done(L.buy(S, d.buy)); else if (d.kin) { view = { n: 'one', id: d.kin, back: view && view.p, home: !!d.tree }; VIEWS.one(); } else if (d.talk) done(L.doTalk(S, view.id, d.talk)); else if (d.plan) { S.ppl[view.id].plan = d.plan; save(); VIEWS.one(); }
-    else if (d.world) { ng.world = d.world; VIEWS.luck(); } else if (d.perk) { const p = L.perks().find(x => x.id === d.perk), k = ng.perks[p.id] || 0, up = { ...ng.perks, [p.id]: k + 1 }; if (k < p.max && L.perkCost(up) <= L.luck()) ng.perks = up; else delete ng.perks[p.id]; VIEWS.luck(); }
+    else if (d.road) { view = { n: 'road', job: view.job + +d.road }; VIEWS.road(); } else if (d.world) { ng.world = d.world; VIEWS.luck(); } else if (d.perk) { const p = L.perks().find(x => x.id === d.perk), k = ng.perks[p.id] || 0, up = { ...ng.perks, [p.id]: k + 1 }; if (k < p.max && L.perkCost(up) <= L.luck()) ng.perks = up; else delete ng.perks[p.id]; VIEWS.luck(); }
     else if (d.heir) { if (L.inherit(S, d.heir)) { view = null; const p = L.me(S); feed = [`你是${p.n}，${L.cn(L.age(S, p))}岁。从今天起，这个家由你来当。`]; $('.view')?.remove(); render(); } }
     else if (d.set) { keep(); const [k, v] = d.set.split(':'); if (k === 'g' && v !== form.g && L.GIVEN[form.g].includes(form.name)) form.name = any(L.GIVEN[v]); form[k] = v; make(); } else if (d.cat) { hall = { c: +d.cat, p: 0 }; showHall(); } else if (d.end) { hall.id = d.end; showHall(); }
   });
@@ -308,6 +324,6 @@
   addEventListener('resize', () => { if ($('.hall')) showHall(); else if ($('.view') && view) view.n === 'heir' ? over() : VIEWS[view.n](); else if ($('.home')) { shown.tree = null; home(); } else fit(); });
   window.Buyi = { month }; // 测试用：不等时钟，直接过一月
   beat();
-  const old = store.get(SAVE); if (old && old.S && old.S.v === 2) { S = old.S; card = old.card; feed = old.feed || []; if (S.ev && !L.EVS[S.ev.id]) S.ev = null; S.q = (S.q || []).filter(x => L.EVS[x.id]); /* 旧存档里已删掉的事件 */ if (L.migrate) L.migrate(S); }
+  const old = store.get(SAVE); if (old && old.S && old.S.v === 2) { S = old.S; card = old.card; feed = old.feed || []; if (S.ev && !L.EVS[S.ev.id]) S.ev = null; S.q = (S.q || []).filter(x => L.EVS[x.id]); /* 旧存档里已删掉的事件 */ if (L.migrate) L.migrate(S); if (L.fixRank) L.fixRank(S); }
   render();
 })();

@@ -1,5 +1,5 @@
 // 批量模拟：node test/life.js [家族数] [批号]。检查崩溃、死剧情、各结局与难度。
-const MODS = process.env.MODS === undefined ? ['exam', 'trades', 'clan', 'stages', 'auto', 'funny', 'goals'] : process.env.MODS.split(','); // 可选模块
+const MODS = process.env.MODS === undefined ? ['exam', 'trades', 'clan', 'stages', 'auto', 'funny', 'career', 'clanlife', 'goals', 'miles'] : process.env.MODS.split(','); // 可选模块
 for (const f of ['art', 'data', 'story', 'family', 'life', 'events', 'court', ...MODS]) if (f && require('fs').existsSync(__dirname + '/../js/' + f + '.js')) require('../js/' + f + '.js');
 const { DATA: D, Life: L } = globalThis, N = +process.argv[2] || 40, base = (+process.argv[3] || 0) * 1e5, bad = new Set(), seen = {}, ends = {}, jobs = {}, A = {}; let steps = 0, evn = 0, lives = 0, gens = 0, kings = 0, clicks = 0;
 const goals = ['none', ...Object.keys(D.TRACKS).filter(t => t !== 'king')], add = (o, k, n = 1) => o[k] = (o[k] || 0) + n;

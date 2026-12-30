@@ -35,7 +35,9 @@
     if (S.ev && !EVS[S.ev.id]) S.ev = null; S.q = S.q.filter(q => EVS[q.id]);
   }
   /** 家训与性格的倍率：D.RULES[家训].mod、D.TAGS[性格].mod，由 clan.js 提供 */
-  const mod = (S, key) => { let m = 1; for (const r in S.rules) if (S.rules[r]) m *= D.RULES?.[r]?.mod[key] ?? 1; for (const b in S.bless) m *= (D.BLESS?.[b]?.mod[key] ?? 1) ** S.bless[b]; return m; };
+  let pk = {}; // 同一个月里只算一次：各行职位最高的家人
+  const jobPerk = (S, key) => { if (!D.PERK) return 1; if (pk.S !== S || pk.m !== S.m || pk.t !== S.jt) { pk = { S, m: S.m, t: S.jt, top: {} }; for (const p of home(S)) if (p.job && D.PERK[p.job]) pk.top[p.job] = Math.max(pk.top[p.job] || 0, p.rank); } let m = 1; for (const j in pk.top) if (D.PERK[j][0] === key) m += D.PERK[j][1] * pk.top[j]; return Math.max(.7, Math.min(1.4, m)); };
+  const mod = (S, key) => { let m = jobPerk(S, key) * (D.mileMod ? D.mileMod(S, key) : 1); for (const r in S.rules) if (S.rules[r]) m *= D.RULES?.[r]?.mod[key] ?? 1; for (const b in S.bless) m *= (D.BLESS?.[b]?.mod[key] ?? 1) ** S.bless[b]; return m; };
   const tag = (p, key) => { let m = 1; for (const t of p.tags || []) m *= D.TAGS?.[t]?.mod[key] ?? 1; return m; };
   const all = S => Object.values(S.ppl), kids = (S, p) => all(S).filter(x => x.fa === p.id || x.mo === p.id), living = S => all(S).filter(alive);
   const spouse = (S, p) => p.sp && alive(P(S, p.sp)) ? P(S, p.sp) : null, month = S => S.m % 12 + 1;
@@ -74,7 +76,7 @@
   const GOOD = {
     rich: { n: '富商', x: '三代行商，后院有口井，专门用来镇西瓜。', job: 'trade', rank: 3, money: 160, fame: 70, house: 2, shop: 1, land: 0, apt: { social: 1.25 }, start: [20, 12, 14] },
     scholar: { n: '书香门第', x: '家里的书比米多，好在米也不少。', job: 'poet', rank: 3, money: 70, fame: 100, house: 1, shop: 0, land: 4, apt: { learn: 1.35 }, start: [36, 8, 8] },
-    general: { n: '将门', x: '兵器架摆在饭桌边上，吃饭没人敢挑食。', job: 'army', rank: 4, money: 90, fame: 130, house: 2, shop: 0, land: 2, apt: { might: 1.4 }, start: [16, 34, 8] },
+    general: { n: '将门', x: '兵器架摆在饭桌边上，吃饭没人敢挑食。', job: 'army', rank: 5, money: 90, fame: 130, house: 2, shop: 0, land: 2, apt: { might: 1.4 }, start: [16, 34, 8] },
     office: { n: '官宦之家', x: '父亲是一县父母官。门槛高，规矩也高。', job: 'exam', rank: 4, money: 120, fame: 160, house: 2, shop: 0, land: 4, apt: { learn: 1.25, social: 1.2 }, start: [32, 10, 8] },
   }, LOW = {
     refugee: { n: '流民', x: '一路逃荒过来，全部家当是一口锅，锅还是借的。', job: null, money: 3, apt: { might: 1.25, social: 1.2 }, lift: .12 },
@@ -82,7 +84,7 @@
     fallen: { n: '破落户', x: '祖上阔过，如今只剩一块匾，下雨天拿来挡窗。', job: null, money: 3, fame: 12, apt: { learn: 1.3 }, start: [24, 10, 8], lift: .1 },
   }, born = o => BIRTH[o] || GOOD[o] || LOW[o];
   function create({ sur, name, g, o, seed }) {
-    const S = { v: 2, seed: seed | 0, m: 11 * 12 + 2, sur, o, money: born(o).money, fame: born(o).fame || (o === 'poet' ? 12 : 0), house: born(o).house || 0, land: born(o).land || 0, shop: born(o).shop || 0, gen: 1, ppl: {}, nid: 0, focus: ['study', 'rest'], ev: null, q: [], w: { r: 0, y: 0, last: {} }, f: {}, log: [], lives: [], phase: 'play' };
+    const S = { v: 2, seed: seed | 0, m: 11 * 12 + 2, sur, o, money: born(o).money, fame: born(o).fame || (o === 'poet' ? 12 : 0), house: born(o).house || 0, land: born(o).land || 0, shop: born(o).shop || 0, gen: 1, ppl: {}, nid: 0, focus: ['study', 'rest'], ev: null, q: [], w: { r: 0, y: 0, last: {} }, f: {}, log: [], lives: [], phase: 'play', rv: 1 };
     if (o === 'servant') S.f.bonded = 1;
     const B = born(o), fa = adult(S, { g: 'm', job: B.job, rank: B.rank || (B.job ? 1 : 0) }, 39), mo = adult(S, { g: 'f', sur: pick(S, SUR.filter(x => x !== sur)) }, 36);
     fa.sp = mo.id; mo.sp = fa.id;
@@ -143,17 +145,17 @@
       return { id, n: t.n, x: t.x, first: r.n, cost: r.cost, g: r.g, cls: t.cls, need: r.need, p: clamp(t.base + chance(S, { ...p, rank: 0 }, r) - .55 + root.Life.entryBonus(S, p, id), .08, .96), off };
     });
   }
-  function takeJob(S, p, id, rank = 1) { if (p.job && p.job !== id) p.skill *= .5; p.job = id; p.rank = rank; p.since = S.m; if (['harem', 'palace'].includes(id)) p.f.inpalace = 1; }
+  function takeJob(S, p, id, rank = 1) { if (p.job && p.job !== id) p.skill *= .5; p.job = id; p.rank = rank; p.since = S.m; S.jt = (S.jt || 0) + 1; if (['harem', 'palace'].includes(id)) p.f.inpalace = 1; }
   function seekJob(S, id) {
     const p = me(S), j = jobs(S).find(x => x.id === id); if (!j || j.off) return null;
     const r = D.TRACKS[id].ranks[0], v = view(S); p.tried = S.m; S.money -= r.cost;
     if (rnd(S) < j.p) { takeJob(S, p, id); p.tried = -99; note(S, `成为${r.n}。`); return { rise: 1, title: r.n, x: val(r.ok, v), d: { ...apply(S, p, { fame: 2, mood: 8 }), ...(r.cost && { money: -r.cost }) } }; }
     return { title: '没成', x: val(r.no, v), d: { ...apply(S, p, { mood: -6 }), ...(r.cost && { money: -r.cost }) } };
   }
-  function rise(S) {
+  function rise(S, more = 0) {
     const p = me(S), q = promo(S); if (!q || q.off) return null;
     p.tried = S.m; S.money -= q.r.cost; const v = view(S), paid = q.r.cost ? { money: -q.r.cost } : {};
-    if (rnd(S) < q.p) { p.rank++; p.since = S.m; p.tried = -99; S.fame += (rankOf(p).g ?? p.rank) * 1.6; note(S, `升为${q.r.n}。`); return { rise: 1, title: q.r.n, x: val(q.r.ok, v), d: { ...apply(S, p, { fame: 3 + p.rank, mood: 14 }), ...paid } }; }
+    if (rnd(S) < q.p + more) { p.rank++; S.jt = (S.jt || 0) + 1; p.since = S.m; p.tried = -99; S.fame += (rankOf(p).g ?? p.rank) * 1.6; note(S, `升为${q.r.n}。`); return { rise: 1, title: q.r.n, x: val(q.r.ok, v), d: { ...apply(S, p, { fame: 3 + p.rank, mood: 14 }), ...paid } }; }
     note(S, `谋求${q.r.n}，未成。`); return { title: '未成', x: val(q.r.no, v), d: { ...apply(S, p, { mood: -10, skill: 2 }), ...paid } };
   }
   function quit(S) { const p = me(S); if (!p.job || STUCK.includes(p.job)) return null; const n = title(S, p); p.job = null; p.rank = 0; p.skill *= .6; note(S, `辞去${n}。`); return { title: '一身轻', x: '你把差事交了出去，走在街上，觉得天比平时高。', d: apply(S, p, { mood: 10 }) }; }
@@ -309,7 +311,17 @@
     const last = v.p.seen[e.id]; if (last !== undefined && (e.once || S.m - last < (e.cd || 96))) return false;
     return !e.if || !!e.if(v);
   };
-  function draw(S) {
+  /** 刚处理完一件事，先清静一个月，让人看看家里；生病和早先埋下的后续不受限 */
+  const calm = S => S.m - (S.evAt ?? -99) <= 1;
+  /* 影响范围：一件事可以同时牵动几个人。outcome.g = [[范围, { 属性: 增减 }], …] */
+  const SCOPE = {
+    home: ['全家', S => home(S)], kin: ['全族', S => living(S).filter(p => !p.gone)], couple: ['夫妻', (S, p) => [p, spouse(S, p)]], nest: ['小家', (S, p) => [p, spouse(S, p), ...kids(S, p).filter(q => !q.out)]],
+    kids: ['孩子们', (S, p) => home(S).filter(q => age(S, q) < 16 && q.id !== p.id)], young: ['年轻一辈', S => home(S).filter(q => age(S, q) >= 6 && age(S, q) < 30)], sib: ['兄弟姐妹', (S, p) => [p, ...living(S).filter(q => q !== p && (q.fa && q.fa === p.fa || q.mo && q.mo === p.mo))]], elders: ['长辈', S => home(S).filter(q => age(S, q) >= 50)], work: ['当差的几位', S => home(S).filter(q => q.job)],
+  };
+  const crowd = (S, p, k) => [...new Set(SCOPE[k][1](S, p).filter(q => q && alive(q)))];
+  function spread(S, p, g) { return (g || []).map(([k, d]) => { const l = crowd(S, p, k); for (const q of l) for (const a in d) gain(q, a, d[a]); return { n: SCOPE[k][0], c: l.length, who: l.slice(0, 4).map(q => q.n), ids: l.map(q => q.id), d }; }).filter(x => x.c); }
+  function draw(S, only) {
+    if (only) { const v = view(S), l = Object.values(EVS).filter(e => e.w !== 0 && only(e) && fits(S, e, v)).map(e => ({ e, c: e.pick ? e.pick(S, v) : {} })).filter(x => x.c); if (l.length) { const x = pick(S, l); S.ev = { id: x.e.id, c: x.c }; } return; }
     const p = me(S);
     while (S.q.length) { const i = S.q.findIndex(q => !q.at || q.at <= S.m); if (i < 0) break; const [q] = S.q.splice(i, 1), e = EVS[q.id]; if (e && (!e.valid || e.valid(S, q.c, view(S)))) { S.ev = { id: q.id, c: q.c || {} }; return; } }
     const v = view(S), a = v.age, w = S.w;
@@ -317,7 +329,7 @@
       const l = ['h_drought', 'h_plague', 'h_war', 'h_throne', 'h_reform'].filter(id => S.m - (w.last[id] ?? -999) > (id === 'h_throne' ? 200 : 130) && !(id === 'h_throne' && (p.job === 'king' || S.f.royal)));
       if (p.job !== 'harem' && l.length) { const id = pick(S, l); w.at = w.last[id] = S.m; if (id === 'h_reform') S.q.push({ id: 'h_purge', at: S.m + 60, c: {} }); S.ev = { id, c: {} }; return; }
     }
-    if (rnd(S) > (a < 13 ? .2 : .27)) return;
+    if (calm(S) || rnd(S) > (a < 13 ? .14 : .17)) return;
     let pool = Object.values(EVS).filter(e => e.w !== 0 && fits(S, e, v)).map(e => ({ e, c: e.pick ? e.pick(S, v) : {} })).filter(x => x.c);
     if (!pool.length) return;
     const wt = x => (x.e.w || 1) * (/[2-9b]$/.test(x.e.id) && x.e.once ? 3 : 1); let t = rnd(S) * pool.reduce((s, x) => s + wt(x), 0), i = 0; while (i < pool.length - 1 && (t -= wt(pool[i])) > 0) i++;
@@ -335,15 +347,15 @@
   function choose(S, i) {
     const c = S.ev && S.ev.c, q = current(S), o1 = q && q.opts.find(x => x.i === i); if (!o1 || o1.off) return null;
     const p = me(S), e = EVS[S.ev.id], v = view(S), o = val(e.opts, v, c)[i], win = o1.p === null || rnd(S) < o1.p, r = win ? o.ok : o.no;
-    let x = fix(S, val(r.x, v, c)); S.money -= o1.cost; const d = apply(S, p, r.d, e.old ? .55 : 1, v); if (o1.cost) d.money = (d.money || 0) - o1.cost;
-    Object.assign(p.f, val(r.f, v) || {}); p.seen[e.id] = S.m; p.last = [e.id, ...(p.last || [])].slice(0, 5); S.ev = null;
+    let x = fix(S, val(r.x, v, c)); S.money -= o1.cost; const d = apply(S, p, r.d, e.old ? .55 : 1, v), g = spread(S, p, r.g); if (o1.cost) d.money = (d.money || 0) - o1.cost;
+    Object.assign(p.f, val(r.f, v) || {}); p.seen[e.id] = S.evAt = S.m; p.last = [e.id, ...(p.last || [])].slice(0, 5); S.ev = null;
     if (e.once || e.big) note(S, `${q.title}：${o1.t}。`);
     if (r.do) { const y = r.do(S, p, c, root.Life); if (typeof y === 'string') x = y; }
     if (e.id === 'h_drought') S.w.bad = S.m + 14;
     if (e.id === 'h_throne' && !S.f.royal) { S.w.r++; S.w.y = Math.floor(S.m / 12); }
     if (r.end) { if (SOFT[r.end]) SOFT[r.end](S, p); else { p.fin = r.end; die(S, p, '归隐'); } }
     else if (r.die) die(S, p, r.die); else if (S.phase === 'dead') { /* 远嫁等：已离场 */ } else if (p.body <= 0) die(S, p, '病');
-    return { title: q.title, x, d, stage: q.stage, rise: r.rise && win ? 1 : 0 };
+    return { title: q.title, x, d, g, stage: q.stage, rise: r.rise && win ? 1 : 0 };
   }
 
   /* ── 身后 ── */
@@ -383,5 +395,5 @@
   }
   const over = S => { const e = ending(S), p = me(S); if (S.phase !== 'over') { S.lives.push({ n: p.n, a: age(S, p), t: title(S, p), e: e.name, s: e.score }); S.phase = 'over'; } };
 
-  root.Life = { norm, mod, tag, price, credit, borrow, repay, hooks, actions, doAction, prune, near, lackText, lacks, chance, create, step, draw, choose, current, view, apply, reg, EVS, me, P, age, alive, all, living, kids, spouse, call, title, rankOf, nextRank, clan, date, month, cn, promo, rise, jobs, seekJob, takeJob, quit, budget, flow, estate, buy, mates, mateText, marry, birth, die, crown, ending, heirs, inherit, over, note, rnd, pick, person, adult, vigor, blow, STAT, KEYS, FOCUS, PLAN, BIRTH, GOOD, LOW, born, GIVEN, SUR, CLAN, MATE, SOFT };
+  root.Life = { norm, mod, tag, price, credit, borrow, repay, hooks, actions, doAction, prune, near, lackText, lacks, chance, create, step, draw, choose, current, view, apply, reg, EVS, me, P, age, alive, all, living, kids, spouse, call, title, rankOf, nextRank, clan, date, month, cn, promo, rise, jobs, seekJob, takeJob, quit, budget, flow, estate, buy, mates, mateText, marry, birth, die, crown, ending, heirs, inherit, over, note, rnd, pick, person, adult, vigor, blow, STAT, KEYS, FOCUS, PLAN, BIRTH, GOOD, LOW, born, calm, SCOPE, crowd, spread, GIVEN, SUR, CLAN, MATE, SOFT };
 })(typeof window === 'undefined' ? globalThis : window);
