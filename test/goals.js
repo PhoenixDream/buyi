@@ -2,7 +2,7 @@
 const fs = require('fs'); for (const f of ['art', 'data', 'story', 'family', 'life', 'events', 'court', 'exam', 'trades', 'clan', 'stages', 'auto', 'funny', 'goals']) if (fs.existsSync(__dirname + '/../js/' + f + '.js')) require('../js/' + f + '.js');
 const L = globalThis.Life, N = +process.argv[2] || 60, base = (+process.argv[3] || 1) * 1e4, world = process.argv[4] || 'xun', full = !!process.argv[5], bad = new Set(), rate = {}, cnt = {}, g = {}, all = {}; let sum = 0, three = 0, zero = 0, pts = 0, ev = 0, len = 0, last = 0; const got = {};
 const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
-const PK = { silver: 3, land: 2, house: 1, book: 2, craft: 2, fist: 2, name: 2, soul: 1, box: 1, luck: 1, sib: 2, med: 1 };
+const PK = { lot: 3, silver: 3, land: 2, house: 1, book: 2, craft: 2, fist: 2, name: 2, soul: 1, box: 1, luck: 1, sib: 2, med: 1 };
 for (let i = 0; i < N; i++) {
   mem['buyi.feats'] = '{}'; mem['buyi.luck'] = '999'; mem['buyi.ng'] = JSON.stringify({ n: 3, past: { n: '前人', apt: { learn: 1.4, might: 1.2, skill: 1.3, social: 1.2 } } });
   let r = base + i * 7919; const R = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, o = { sur: '苏', name: '试', g: i % 2 ? 'm' : 'f', o: Object.keys(L.BIRTH)[i % 6], seed: base + i };

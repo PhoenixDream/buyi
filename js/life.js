@@ -70,16 +70,28 @@
     army: { n: '军户', x: '世袭当兵，父亲常年在边关。', job: 'army', money: 12, apt: { might: 1.35 } },
     servant: { n: '家奴', x: '全家的卖身契都在陆府。先赎身，才有路。', job: null, money: 4, apt: { social: 1.1 } },
   };
+  /* 赌出身才会遇到的人家，不能直接选。好人家先松后紧，苦人家先有人帮衬、资质也更高，见 goals.js 的 tide */
+  const GOOD = {
+    rich: { n: '富商', x: '三代行商，后院有口井，专门用来镇西瓜。', job: 'trade', rank: 3, money: 160, fame: 70, house: 2, shop: 1, land: 0, apt: { social: 1.25 }, start: [20, 12, 14] },
+    scholar: { n: '书香门第', x: '家里的书比米多，好在米也不少。', job: 'poet', rank: 3, money: 70, fame: 100, house: 1, shop: 0, land: 4, apt: { learn: 1.35 }, start: [36, 8, 8] },
+    general: { n: '将门', x: '兵器架摆在饭桌边上，吃饭没人敢挑食。', job: 'army', rank: 4, money: 90, fame: 130, house: 2, shop: 0, land: 2, apt: { might: 1.4 }, start: [16, 34, 8] },
+    office: { n: '官宦之家', x: '父亲是一县父母官。门槛高，规矩也高。', job: 'exam', rank: 4, money: 120, fame: 160, house: 2, shop: 0, land: 4, apt: { learn: 1.25, social: 1.2 }, start: [32, 10, 8] },
+  }, LOW = {
+    refugee: { n: '流民', x: '一路逃荒过来，全部家当是一口锅，锅还是借的。', job: null, money: 3, apt: { might: 1.25, social: 1.2 }, lift: .12 },
+    debtor: { n: '欠债人家', x: '爷爷赌输的，孙子接着还。好在债主也姓得同情。', job: 'craft', money: 4, debt: 8, apt: { skill: 1.3 }, lift: .1 },
+    fallen: { n: '破落户', x: '祖上阔过，如今只剩一块匾，下雨天拿来挡窗。', job: null, money: 3, fame: 12, apt: { learn: 1.3 }, start: [24, 10, 8], lift: .1 },
+  }, born = o => BIRTH[o] || GOOD[o] || LOW[o];
   function create({ sur, name, g, o, seed }) {
-    const S = { v: 2, seed: seed | 0, m: 11 * 12 + 2, sur, o, money: BIRTH[o].money, fame: o === 'poet' ? 12 : 0, house: 0, land: 0, shop: 0, gen: 1, ppl: {}, nid: 0, focus: ['study', 'rest'], ev: null, q: [], w: { r: 0, y: 0, last: {} }, f: {}, log: [], lives: [], phase: 'play' };
+    const S = { v: 2, seed: seed | 0, m: 11 * 12 + 2, sur, o, money: born(o).money, fame: born(o).fame || (o === 'poet' ? 12 : 0), house: born(o).house || 0, land: born(o).land || 0, shop: born(o).shop || 0, gen: 1, ppl: {}, nid: 0, focus: ['study', 'rest'], ev: null, q: [], w: { r: 0, y: 0, last: {} }, f: {}, log: [], lives: [], phase: 'play' };
     if (o === 'servant') S.f.bonded = 1;
-    const B = BIRTH[o], fa = adult(S, { g: 'm', job: B.job, rank: B.job ? 1 : 0 }, 39), mo = adult(S, { g: 'f', sur: pick(S, SUR.filter(x => x !== sur)) }, 36);
+    const B = born(o), fa = adult(S, { g: 'm', job: B.job, rank: B.rank || (B.job ? 1 : 0) }, 39), mo = adult(S, { g: 'f', sur: pick(S, SUR.filter(x => x !== sur)) }, 36);
     fa.sp = mo.id; mo.sp = fa.id;
     const p = person(S, { fa: fa.id, mo: mo.id, g, n: sur + name, b: S.m - 192, social: 16 }); // 十六岁成人，四十年后正好儿孙满堂
     for (const k in B.apt) p.apt[k] = Math.max(p.apt[k], B.apt[k]);
-    const start = o === 'poet' ? [30, 8, 8] : o === 'army' ? [9, 28, 8] : o === 'craft' ? [10, 14, 18] : [12, 15, 10]; ['learn', 'might', 'skill'].forEach((k, i) => { p[k] = Math.round(start[i] * (.6 + p.apt[k] * .4)); });
-    if (o === 'poet' && g === 'm') p.f.xue = 24; // 寒儒家的孩子从小念书，可以直接应试
+    const start = B.start ? B.start : o === 'poet' ? [30, 8, 8] : o === 'army' ? [9, 28, 8] : o === 'craft' ? [10, 14, 18] : [12, 15, 10]; ['learn', 'might', 'skill'].forEach((k, i) => { p[k] = Math.round(start[i] * (.6 + p.apt[k] * .4)); });
+    if (['poet', 'scholar', 'office'].includes(o) && g === 'm') p.f.xue = 24; // 寒儒家的孩子从小念书，可以直接应试
     for (const [a, c] of [[12, 1], [7, .75], [2, .5]]) if (rnd(S) < c) { const k = person(S, { fa: fa.id, mo: mo.id, b: S.m - a * 12 - Math.floor(rnd(S) * 12), social: 6 }); if (a > 2) k.learn = k.might = 4; }
+    if (B.debt) S.debt = B.debt; if (B.lift) for (const q of living(S)) if (q !== fa && q !== mo) for (const k in q.apt) q.apt[k] = Math.min(1.5, q.apt[k] + B.lift);
     S.me = p.id; S.first = p.id;
     note(S, `穿越而来，成了${B.n}${sur}家十六岁的${g === 'f' ? '女儿' : '儿子'}。`);
     return S;
@@ -153,7 +165,7 @@
     for (const p of h) if (age(S, p) >= 13 && p.job) inc += wage(S, p) * (p.id === S.me ? 1 : age(S, mine) < 16 ? .85 : .5); else if (age(S, p) >= 16 && age(S, p) < 60 && !p.job && p.id !== S.me) inc += .18;
     const bad = S.w.bad > S.m, est = (S.land * .13 * [.8, 1, 1.25][S.rent] * (bad ? .3 : 1) + S.shop * .72 * (bad ? .8 : 1)) * mod(S, 'est');
     const heads = h.reduce((a, p) => a + (age(S, p) < 10 ? .5 : 1), 0), swell = Math.max(0, S.money - 100) * .013 + Math.max(0, S.money - 600) * .010; // 家底越厚，应酬、下人、亲戚越多
-    const live = ((heads * .15 * (1 + S.house * .55)) * (bad ? 1.35 : 1) + swell + S.house * S.house * .12) * mod(S, 'live') * (S.f.bonded ? .3 : 1) + S.school * .35, debt = S.debt * .015;
+    const live = ((heads * .15 * (1 + S.house * .55)) * (bad ? 1.35 : 1) + swell + S.house * S.house * .12) * mod(S, 'live') * (1 + (S.load || 0)) * (S.f.bonded ? .3 : 1) + S.school * .35, debt = S.debt * .015;
     return { job: wage(S, mine), others: inc - wage(S, mine), est, live, debt, net: inc + est - live - debt };
   }
   /** 每个在家的人每月添多少、花多少，合起来等于 budget 的 job + others − live */
@@ -371,5 +383,5 @@
   }
   const over = S => { const e = ending(S), p = me(S); if (S.phase !== 'over') { S.lives.push({ n: p.n, a: age(S, p), t: title(S, p), e: e.name, s: e.score }); S.phase = 'over'; } };
 
-  root.Life = { norm, mod, tag, price, credit, borrow, repay, hooks, actions, doAction, prune, near, lackText, lacks, chance, create, step, draw, choose, current, view, apply, reg, EVS, me, P, age, alive, all, living, kids, spouse, call, title, rankOf, nextRank, clan, date, month, cn, promo, rise, jobs, seekJob, takeJob, quit, budget, flow, estate, buy, mates, mateText, marry, birth, die, crown, ending, heirs, inherit, over, note, rnd, pick, person, adult, vigor, blow, STAT, KEYS, FOCUS, PLAN, BIRTH, GIVEN, SUR, CLAN, MATE, SOFT };
+  root.Life = { norm, mod, tag, price, credit, borrow, repay, hooks, actions, doAction, prune, near, lackText, lacks, chance, create, step, draw, choose, current, view, apply, reg, EVS, me, P, age, alive, all, living, kids, spouse, call, title, rankOf, nextRank, clan, date, month, cn, promo, rise, jobs, seekJob, takeJob, quit, budget, flow, estate, buy, mates, mateText, marry, birth, die, crown, ending, heirs, inherit, over, note, rnd, pick, person, adult, vigor, blow, STAT, KEYS, FOCUS, PLAN, BIRTH, GOOD, LOW, born, GIVEN, SUR, CLAN, MATE, SOFT };
 })(typeof window === 'undefined' ? globalThis : window);

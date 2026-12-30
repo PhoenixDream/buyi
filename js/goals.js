@@ -31,7 +31,7 @@
   };
   const male = S => L.living(S).some(p => p.g === 'm');
   function pickVows(S) { // 不推进存档随机数，三档各一
-    const used = new Set(), kindOf = k => k.replace(/\d+$/, '').replace(/^(ju|jin)$/, 'gong').replace(/^(money|rich)$/, 'cash').replace(/^(five|three)$/, 'pro'); return [1, 2, 3].map(t => { const l = Object.keys(VOW).filter(k => VOW[k][0] === t && !used.has(kindOf(k)) && !(k === 'off7' && !male(S))); let sum = l.reduce((n, k) => n + 1 + (VOW[k][5][S.o] || 0), 0), r = hash(`${S.seed0 ?? S.seed}/${S.o}/${t}/${S.ng || 0}`) % 10000 / 10000 * sum, i = 0; while (i < l.length - 1 && (r -= 1 + (VOW[l[i]][5][S.o] || 0)) >= 0) i++; used.add(kindOf(l[i])); return { id: l[i], done: 0 }; });
+    const used = new Set(), kindOf = k => k.replace(/\d+$/, '').replace(/^(ju|jin)$/, 'gong').replace(/^(money|rich)$/, 'cash').replace(/^(five|three)$/, 'pro'); return [1, 2, 3].map(t => { const l = Object.keys(VOW).filter(k => VOW[k][0] === t && !used.has(kindOf(k)) && !(k === 'off7' && !male(S)) && (VOW[k][6] || VOW[k][4](S) < VOW[k][3])); let sum = l.reduce((n, k) => n + 1 + (VOW[k][5][S.o] || 0), 0), r = hash(`${S.seed0 ?? S.seed}/${S.o}/${t}/${S.ng || 0}`) % 10000 / 10000 * sum, i = 0; while (i < l.length - 1 && (r -= 1 + (VOW[l[i]][5][S.o] || 0)) >= 0) i++; used.add(kindOf(l[i])); return { id: l[i], done: 0 }; });
   }
   const over = S => S.m >= end(S);
   const vows = S => (S.vows || []).filter(v => VOW[v.id]).map(v => { const [tier, n, x, max, now, , late] = VOW[v.id], c = Math.min(max, Math.floor(now(S))); return { id: v.id, n, x, now: c, max, tier, late: !!late, done: !!v.done || (c >= max && (!late || over(S))) }; });
@@ -59,24 +59,37 @@
     tai: { n: '太平', x: '用度省一成。想慢慢看风景，就选它', mult: .6, at: 0, live: .9, ill: 0, bad: 0, rise: 1 }, xun: { n: '寻常', x: '不好不坏的年景', mult: 1, at: 0, live: 1, ill: 0, bad: 0, rise: 1 },
     shi: { n: '多事', x: '物价涨，病也多，升迁更难', mult: 1.5, at: 1, live: 1.25, ill: .008, bad: .003, rise: .85 }, luan: { n: '乱世', x: '三天两头出事，活下来就是本事', mult: 2.2, at: 2, live: 1.5, ill: .016, bad: .007, rise: .7 },
   };
-  const ng = () => st.get('buyi.ng', { n: 0 }), worlds = () => Object.entries(WORLD).map(([id, w]) => ({ id, n: w.n, x: w.x, mult: w.mult, open: ng().n >= w.at, at: w.at })), W = S => WORLD[S.world] || WORLD.xun;
+  const ng = () => st.get('buyi.ng', { n: 0 }), worlds = () => Object.entries(WORLD).map(([id, w]) => ({ id, n: w.n, x: w.x, mult: w.mult, open: ng().n >= w.at, at: w.at })), W = S => { const w = WORLD[S.world] || WORLD.xun, t = tide(S); return { ...w, live: w.live + t.live, rise: w.rise * t.rise, ill: w.ill + t.ill, bad: w.bad + t.bad }; };
+  /** 出身带来的起落。好人家：头八年用度省一成，之后三十年里开销涨到多四成五，升迁更难，是非更多；苦人家：头五年有人帮衬，用度省四成，到第十二年恢复正常 */
+  function tide(S) {
+    const y = (S.m - (S.m0 ?? S.m)) / 12; if (L.GOOD[S.o]) { const k = Math.max(0, Math.min(1, (y - 8) / 27)); return { live: y < 8 ? -.1 : k * .45, rise: 1 - k * .2, ill: k * .006, bad: k * .004 }; }
+    return { live: L.LOW[S.o] ? -.4 * Math.max(0, Math.min(1, (12 - y) / 7)) : 0, rise: 1, ill: 0, bad: 0 };
+  }
   const apt = (p, k, v) => { p.apt[k] = Math.min(1.6, p.apt[k] + v); }, folk = S => L.living(S), par = S => { const p = L.me(S); return [p.fa, p.mo].map(i => S.ppl[i]); };
-  const trade = (id, nm, x) => ({ n: nm, x, cost: 4, max: 1, go: S => { S.f.kin = { ...(S.f.kin || {}), [id]: 1 }; const f = par(S)[0]; if (D.TRACKS[id].who.includes('m') && !S.f.bonded) { L.takeJob(S, f, id); f.skill = Math.max(f.skill, 26); } } });
+  const trade = (id, nm, x) => ({ n: nm, x, cost: 4, max: 1, go: S => { S.f.kin = { ...(S.f.kin || {}), [id]: 1 }; const f = par(S)[0]; if (!L.GOOD[S.o] && D.TRACKS[id].who.includes('m') && !S.f.bonded) { L.takeJob(S, f, id); f.skill = Math.max(f.skill, 26); } } });
   const PERK = {
+    lot: { n: '上上签', x: '赌出身时，投到好人家的机会加两成', cost: 3, max: 3, go: () => {} },
     silver: { n: '压箱底的银子', x: '开局多二十五两', cost: 2, max: 3, go: (S, k) => { S.money += 25 * k; } }, land: { n: '祖坟边的薄田', x: '开局有田十亩', cost: 3, max: 2, no: S => S.f.bonded, go: (S, k) => { S.land += k; } }, house: { n: '一处老宅', x: '开局住瓦房，屋檐下有燕子', cost: 3, max: 1, no: S => S.f.bonded, go: S => { S.house = Math.max(1, S.house); } },
     book: { n: '祖上藏书', x: '孩子们学识加六，读书资质略高', cost: 4, max: 2, go: (S, k) => folk(S).forEach(p => { if (L.age(S, p) < 14) { p.learn += 6 * k; apt(p, 'learn', .06 * k); } }) }, craft: { n: '祖传手艺', x: '全家本业资质略高，父亲本业加十', cost: 4, max: 2, go: (S, k) => { folk(S).forEach(p => apt(p, 'skill', .06 * k)); par(S)[0].skill += 10 * k; } }, fist: { n: '一本破拳谱', x: '孩子们武艺加六，健康加五', cost: 3, max: 2, go: (S, k) => folk(S).forEach(p => { if (L.age(S, p) < 14) { p.might += 6 * k; p.body = Math.min(100, p.body + 5 * k); } }) },
     name: { n: '还没忘的好名声', x: '开局家声加三十', cost: 3, max: 2, go: (S, k) => { S.fame += 30 * k; S.peak = S.fame; } }, soul: { n: '前世的家人', x: '上一局最出色的那位，把资质和长相带给你', cost: 6, max: 1, go: (S, k, o, from) => { const p = L.me(S), q = from || ng().past; if (q) { for (const a in q.apt) p.apt[a] = Math.max(p.apt[a], Math.min(1.5, q.apt[a])); if (q.gene) p.gene = q.gene.slice(); p.f.soul = q.n; L.note(S, `眉眼之间，像极了${q.n}。`); } } },
     box: { n: '家传木匣', x: '当家人二十岁时打开，里头的东西说不准', cost: 3, max: 1, go: S => { S.f.box = S.m + 14 * 12; } }, luck: { n: '灶王爷多吃了糖', x: '祭祖来得早，头一样祖荫提前到手', cost: 3, max: 1, go: S => { S.blessAt = S.m + 6; } }, sib: { n: '多一双筷子', x: '开局多一个兄弟姐妹', cost: 2, max: 2, go: (S, k) => { const [f, m] = par(S); for (let i = 0; i < k; i++) L.person(S, { fa: f.id, mo: m.id, b: S.m - 14 - i * 34 }); } },
     med: trade('medic', '药铺的门路', '父亲开局是药铺学徒，日后行医有门路'), shopk: trade('trade', '货栈的门路', '父亲开局跑买卖'), stove: trade('cook', '后厨的门路', '父亲开局在后厨，全家不愁一口热的'), boat: trade('boat', '码头的门路', '父亲开局上船，家里常有鱼腥味'),
   };
+  /** 赌出身的机会：up 更好，low 更差，其余是普通人家。上上签每支把 up 加两成 */
+  const lot = (pk, again) => { const up = Math.min(.95, (again ? .35 : .3) + .2 * Math.min(3, (pk && pk.lot) || 0)); return { up, low: (1 - up) * .4 }; };
+  function bet(o, pk, again) {
+    if (!o.bet) return o; const w = lot(pk, again), h = hash(`lot/${o.seed}`) % 10000 / 10000, take = (l, r) => ({ ...o, o: l[Math.min(l.length - 1, Math.floor(r * l.length))] });
+    return h < w.up ? take(Object.keys(L.GOOD), h / w.up) : h < w.up + w.low ? take(Object.keys(L.LOW), (h - w.up) / w.low) : take(Object.keys(L.BIRTH), (h - w.up - w.low) / (1 - w.up - w.low));
+  }
   const JOBS = ['med', 'shopk', 'stove', 'boat'], price = (id, k) => PERK[id].cost * k * (k + 1) / 2, perkCost = o => Object.entries(o || {}).reduce((a, [id, k]) => a + (PERK[id] && k > 0 ? price(id, Math.min(k, PERK[id].max)) : 0), 0);
   const perks = () => Object.entries(PERK).map(([id, p]) => ({ id, n: p.n, x: p.x, cost: p.cost, max: p.max, group: JOBS.includes(id) ? 'job' : '' })), luck = () => st.get('buyi.luck', 0);
-  function begin(S, seed) { S.seed0 = seed; S.world = S.world || 'xun'; S.vows = pickVows(S); tk(S); look(S); S.yr = { money: S.money, fame: S.fame, pop: kin(S).length }; return S; }
-  const create = o => begin(O.create(o), o.seed);
+  function begin(S, seed) { S.seed0 = seed; S.world = S.world || 'xun'; tk(S); look(S); S.vows = pickVows(S); weigh(S); S.yr = { money: S.money, fame: S.fame, pop: kin(S).length }; return S; }
+  function weigh(S) { S.load = Math.round((W(S).live - 1 + (S.tax || 0)) * 1000) / 1000; } // 世道、出身、继承带来的开销，记进每月用度
+  const create = o => begin(O.create(bet(o)), o.seed);
   /** 福泽不够或门路选了两样时返回 null */
   function createNG(o, { perks: pk = {}, world = 'xun', from } = {}) {
     const cost = perkCost(pk); if (cost > luck() || Object.keys(pk).filter(k => JOBS.includes(k) && pk[k]).length > 1 || !WORLD[world] || ng().n < WORLD[world].at) return null; st.set('buyi.luck', luck() - cost);
-    const S = O.create(o); S.ng = Math.max(1, ng().n); S.world = world; S.perks = {}; for (const [id, k] of Object.entries(pk)) if (PERK[id] && k > 0 && !(PERK[id].no && PERK[id].no(S))) { const c = Math.min(k, PERK[id].max); PERK[id].go(S, c, o, from); S.perks[id] = c; } S.tax = Math.min(.4, cost * .012); return begin(S, o.seed);
+    o = bet(o, pk, 1); const S = O.create(o); S.ng = Math.max(1, ng().n); S.world = world; S.perks = {}; for (const [id, k] of Object.entries(pk)) if (PERK[id] && k > 0 && !(PERK[id].no && PERK[id].no(S))) { const c = Math.min(k, PERK[id].max); PERK[id].go(S, c, o, from); S.perks[id] = c; } S.tax = Math.min(.4, cost * .012); return begin(S, o.seed);
   }
 
   /* 升迁与入行：世道越乱越难。先按折扣拦一道，再走原来的判定 */
@@ -94,8 +107,8 @@
     const dm = Math.round(S.money - a.money), dp = pop - a.pop; lines.push(`去年${dm >= 0 ? `攒下 ${dm} 两` : `亏空 ${-dm} 两`}，家里${dp > 0 ? `添了${L.cn(dp)}口` : dp < 0 ? `少了${L.cn(-dp)}口` : '人口没变'}，家声${S.fame >= a.fame + 3 ? '涨了' : S.fame < a.fame - 3 ? '落了' : '如旧'}。`); S.yrs = lines.slice(-3); S.yr = { money: S.money, fame: S.fame, pop };
   }
   function step(S) {
-    if (S.m0 === undefined) S.m0 = S.m; if (!S.vows) begin(S, S.seed); if (S.phase !== 'play' || S.ev) return O.step(S);
-    const w = W(S), extra = w.live - 1 + (S.tax || 0); if (extra) S.money -= L.budget(S).live * extra;
+    if (S.m0 === undefined) S.m0 = S.m; if (!S.vows) begin(S, S.seed); weigh(S); if (S.phase !== 'play' || S.ev) return O.step(S);
+    const w = W(S);
     const lines = O.step(S); if (!lines) return lines;
     if (S.phase === 'play' && !S.ev && S.f.box && S.m >= S.f.box) { S.f.box = 0; S.ev = { id: 'go_box', c: {} }; }
     if (w.bad && L.rnd(S) < w.bad && !(S.w.bad > S.m)) { S.w.bad = S.m + 9; lines.push(L.pick(S, ['蝗虫过境，连晾着的布鞋都啃了一只。', '兵过如篦，村里的鸡一夜之间学会了不出声。', '河水漫过田埂，稻草人漂走了，听说在下游找到了新差事。'])); }
@@ -121,9 +134,9 @@
     const one = l => l[hash(S.seed0 + l[0]) % l.length], lines = [one(done.length === 3 ? ['三桩心愿，一桩不落。祖宗在牌位后头，怕是要互相敬一杯。', '立过的志，都做成了。往后吹牛，可以不打草稿。'] : done.length ? [`三桩心愿，成了${L.cn(done.length)}桩。剩下的，祖宗说不急，他们有的是时间。`, `心愿成了${L.cn(done.length)}桩。没成的那些，写进家训，专等后人头疼。`] : ['三桩心愿，一桩没成。好在当初立志时，声音不大。', '志愿一样没落地，可一家人都还坐在一张桌上。这也不算小事。'])];
     lines.push(one(t.debt >= 100 ? ['这些年债主上门比亲戚还勤，逢年过节，倒也热闹。'] : t.div >= 2 ? ['家里的和离书攒了一小叠，媒婆说：都是老主顾。'] : t.pop >= 16 ? ['人多到开饭要点名，有一回多数出一个，是隔壁的。'] : t.young ? ['有个小名，后来再没有人用过。每年清明，桌上多摆一副小碗。'] : t.cured >= 6 ? ['城里大夫换了新招牌，人人都说，有你家一半功劳。'] : ['六十年里，院墙修过六回，每回都说是最后一回。', '那口锅补了又补，如今已经说不清哪块是原来的。']));
     lines.push(one(sc >= 13 ? ['灯还亮着，来借火的人排到了巷口。'] : ['灯还亮着。这就很好。', '灶上的水又开了，日子没有要停的意思。']));
-    const points = Math.max(2, Math.round((3 + done.reduce((a, x) => a + x.tier * 2, 0) + seen.length * .3) * mult)); st.set('buyi.luck', luck() + points);
+    const points = Math.max(2, Math.round((L.GOOD[S.o] ? .9 : L.LOW[S.o] ? 1.3 : 1) * (3 + done.reduce((a, x) => a + x.tier * 2, 0) + seen.length * .3) * mult)); st.set('buyi.luck', luck() + points);
     const best = L.all(S).filter(p => !p.gone && L.age(S, p) >= 16).map(p => ({ p, s: p.fame + (p.job ? L.rankOf(p).g || 0 : 0) * 8 })).sort((a, b) => b.s - a.s)[0], q = best && best.p; st.set('buyi.ng', { n: ng().n + 1, past: q ? { n: q.n, g: q.g, apt: { ...q.apt }, gene: q.gene, job: q.job } : ng().past });
     return S.rep = { score: L.tally(S).score + done.reduce((a, x) => a + [0, 200, 500, 900][x.tier], 0) + (S.got || []).length * 20, grade, vows: v, feats: seen.map(i => FL.find(f => f.id === i)).filter(Boolean).map(view), lines, points, world: W(S).n };
   }
-  Object.assign(L, { step, choose, create, inherit, promo, rise, jobs, seekJob, term, vows, feats, newFeats, yearly, report, perks, perkCost, worlds, createNG, luck, ngInfo: ng, VOW });
+  Object.assign(L, { step, choose, create, inherit, promo, rise, jobs, seekJob, term, vows, feats, newFeats, yearly, report, perks, lot, perkCost, worlds, createNG, luck, ngInfo: ng, VOW });
 })(typeof window === 'undefined' ? globalThis : window);
